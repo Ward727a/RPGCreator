@@ -22,7 +22,6 @@ using System.Diagnostics;
 using RPGCreator.SDK;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Modules;
-using RPGCreator.SDK.Services.ModuleServices;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
 

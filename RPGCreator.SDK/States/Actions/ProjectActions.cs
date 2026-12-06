@@ -18,7 +18,7 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Assets.MetaData;
+using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.SDK.States.Actions;
 

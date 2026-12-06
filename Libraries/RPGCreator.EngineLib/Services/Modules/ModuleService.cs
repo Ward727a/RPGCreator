@@ -28,7 +28,6 @@
 using System.Diagnostics;
 using Fluxor;
 using MediatR;
-using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Mediator.Messages;
 using RPGCreator.SDK.Modules;

@@ -18,6 +18,7 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
+using Microsoft.Xna.Framework;
 using RPGCreator.SDK.Services.Assets;
 using RPGCreator.Shared.Attributes;
 
@@ -38,4 +39,11 @@ public class TilesetDefinition : IAssetDto
     /// E.g., If the tileset texture is 100x100 pixels and each tile is 10x10 pixels, then there are 10 tiles in a row.
     /// </summary>
     public int TilesByRow { get; set; }
+    
+    /// <summary>
+    /// Collision rectangles for each tile in the tileset.<br/>
+    /// Int => Index of the tile in the tileset.<br/>
+    /// Rectangles => Collision rectangles for the tile.
+    /// </summary>
+    public Dictionary<int, List<Rectangle>> CollisionRectangles { get; set; } = new();
 }

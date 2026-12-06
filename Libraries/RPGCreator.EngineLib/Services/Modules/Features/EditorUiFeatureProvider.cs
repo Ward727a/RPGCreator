@@ -75,9 +75,15 @@ public class EditorUiFeatureProvider(ISerializerService serializerService, Edito
 
         (int totalBinding, int registeredBinding) bindings = (0, 0);
         (int totalDeclareBinding, int registeredDeclareBinding) declareBindings = (0, 0);
-        foreach (var jsonFile in Directory.GetFiles(directory, "*.json"))
+        
+        HashSet<string> foundInFolders = new();
+        foreach (var jsonFile in Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories))
         {
             found++;
+            var folder = Path.GetDirectoryName(jsonFile)?.Replace(directory, "/") ?? "ERROR/";
+            
+            foundInFolders.Add(folder);
+
             if (serializerService.DeserializeFrom<EditorUiFeatureDto>(jsonFile, out var uiFeatureDto))
             {
                 GetTargetClassType(asm, uiFeatureDto, jsonFile)
@@ -105,6 +111,10 @@ public class EditorUiFeatureProvider(ISerializerService serializerService, Edito
         }
         
         _logger.Info("Found {Found} feature files and successfully registered {Count} views.", args: [found, count]);
+        foreach (var foundInFolder in foundInFolders)
+        {
+            _logger.Info("Found in folder {folder}", args: [foundInFolder]);
+        }
         _logger.Info("Found {totalBinding} bindings and {registeredBinding} bindings were registered.", args: [bindings.totalBinding, bindings.registeredBinding]);
         _logger.Info("Found {totalDeclareBinding} declare bindings and {registeredDeclareBinding} declare bindings were registered.", args: [declareBindings.totalDeclareBinding, declareBindings.registeredDeclareBinding]);
     }

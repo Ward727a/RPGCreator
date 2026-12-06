@@ -1,0 +1,5 @@
+﻿{
+  "ViewId": "rpgc://views/ui_widget_text_advanced_editor",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsEditor.UiWidgetTextAdvancedEditor",
+  "Name": "Dynamic Text Editor"
+}

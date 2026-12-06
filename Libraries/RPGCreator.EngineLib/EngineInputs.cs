@@ -29,7 +29,7 @@ using RPGCreator.Shared.Types;
 
 namespace RPGCreator.EngineLib;
 
-[EngineService(typeof(IInputsService), ServiceLifetime.Singleton, EngineModeFlags.Editor)]
+[EngineService(typeof(IInputsService), ServiceLifetime.Singleton, EngineModeFlags.All)]
 public class EngineInputs(IMouseState? mouseState = null, IKeyboardState? keyboardState = null) : IInputsService
 {
     public event Action<IInputSource>? InputSourceChanged;

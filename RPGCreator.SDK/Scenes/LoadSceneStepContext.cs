@@ -18,7 +18,6 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using Arch.Core;
 using RPGCreator.SDK.Assets.Map;
 
 namespace RPGCreator.SDK.Scenes;

@@ -22,10 +22,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hexa.NET.ImGui;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.Editor.ImGuiLib;
 using RPGCreator.Editor.UI.Models.Widgets.AssetsEditor;
 using RPGCreator.Editor.UI.Views;
+using RPGCreator.RuntimeLib.ActorFeaturesData;
 using RPGCreator.RuntimeLib.FNA;
 using RPGCreator.SDK.ActorFeatures;
 using RPGCreator.SDK.Assets.Actors;
@@ -40,6 +42,7 @@ using RPGCreator.SDK.Serializer;
 using RPGCreator.SDK.Services.Assets;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
+using Color = RPGCreator.Shared.Types.Color;
 
 namespace RPGCreator.Editor.UI.Controllers.Widgets.AssetsEditor;
 
@@ -84,7 +87,6 @@ public class CharacterEditorController(
         Model.Name = actor.Name;
         Model.Description = actor.Description;
         Model.PortraitResourceId = actor.IconResource;
-
         Model.Animations = [];
         foreach (var (slotUrn, animSet) in actor.Animations)
         {
@@ -108,6 +110,11 @@ public class CharacterEditorController(
         {
             LoadPortraitTexture(Model.PortraitResourceId);
         }
+        
+        Model.SpriteOffset = actor.SpriteOffset;
+        if (Model.Animations.Count > 0 && !Model.Animations.ContainsKey(Model.PreviewAnimSlot))
+            Model.PreviewAnimSlot = Model.Animations.Keys.First();
+
 
         Model.IsDirty = false;
     }
@@ -140,8 +147,6 @@ public class CharacterEditorController(
     {
         _resourceSelectorView?.Draw(EDrawAs.Modal);
     }
-
-    // --- Features Management ---
 
     public IEnumerable<(URN Urn, Type FeatureType, ActorFeatureAttribute Attribute)> GetAvailableFeaturesToAdd()
     {
@@ -209,29 +214,10 @@ public class CharacterEditorController(
     {
         return drawerRegistry.DrawFeature(feature);
     }
-
-    // --- Asset Lookups (Stats, Factions, SpriteAnimations) ---
-
-    public IReadOnlyList<StatDefinition> GetAllStats()
-    {
-        var list = new List<StatDefinition>();
-        foreach (var id in assetManager.ListAssets<StatDefinition>())
-        {
-            assetManager.GetAsset<StatDefinition>(id).OnSuccess(list.Add);
-        }
-        return list;
-    }
-
-    public IReadOnlyList<FactionDefinition> GetAllFactions()
-    {
-        var list = new List<FactionDefinition>();
-        foreach (var id in assetManager.ListAssets<FactionDefinition>())
-        {
-            assetManager.GetAsset<FactionDefinition>(id).OnSuccess(list.Add);
-        }
-        return list;
-    }
-
+    
+    public bool DrawFeatureViewport(IActorFeatureData feature, IActorViewportContext viewport)
+        => drawerRegistry.DrawFeatureViewport(feature, viewport);
+    
     public IReadOnlyList<SpriteAnimationDefinition> GetAllSpriteAnimations()
     {
         var list = new List<SpriteAnimationDefinition>();
@@ -241,8 +227,6 @@ public class CharacterEditorController(
         }
         return list;
     }
-
-    // --- Animations Management ---
 
     public void AddAnimationSlot(URN slotUrn)
     {
@@ -259,8 +243,6 @@ public class CharacterEditorController(
             Model.IsDirty = true;
     }
 
-    // --- Save & Cleanup ---
-
     public void Save()
     {
         Model.Actor.Name = Model.Name;
@@ -268,6 +250,7 @@ public class CharacterEditorController(
         Model.Actor.IconResource = Model.PortraitResourceId;
         Model.Actor.Animations = new Dictionary<URN, DirectionalAnimationSet>(Model.Animations);
         Model.Actor.Features = [.. Model.Features];
+        Model.Actor.SpriteOffset = Model.SpriteOffset;
 
         var res = assetManager.SaveAsset(Model.Actor);
         if (res.IsFailure)
@@ -285,6 +268,14 @@ public class CharacterEditorController(
         UnbindPortraitTexture();
         Model.Animations.Clear();
         Model.Features.Clear();
+        
+        foreach (var (texRef, _) in Model.BoundSpriteSheets.Values)
+        {
+            var info = imGuiRenderer.UnbindTexture(texRef);
+            if (info is { IsManaged: false }) info.Texture.Dispose();
+        }
+        Model.BoundSpriteSheets.Clear();
+        
         Model.IsDirty = false;
     }
 
@@ -300,4 +291,84 @@ public class CharacterEditorController(
         }
         Model.PortraitTexture = null;
     }
+    
+    public bool TryGetPreviewAnimationFrame(
+        double deltaSeconds,
+        out ImTextureRef sheetTexture,
+        out System.Numerics.Vector2 uv0,
+        out System.Numerics.Vector2 uv1,
+        out Point frameSize,
+        out bool flipHorizontally,
+        out int currentFrameIndex,
+        out int totalFrames)
+    {
+        sheetTexture = default;
+        uv0 = System.Numerics.Vector2.Zero;
+        uv1 = System.Numerics.Vector2.One;
+        frameSize = new Point(32, 32);
+        flipHorizontally = false;
+        currentFrameIndex = 0;
+        totalFrames = 0;
+
+        if (!Model.Animations.TryGetValue(Model.PreviewAnimSlot, out var animSet))
+            return false;
+
+        var (animId, flipH) = animSet.Resolve(Model.PreviewDirection);
+        if (animId == Ulid.Empty)
+            return false;
+
+        var animRes = assetManager.GetAsset<SpriteAnimationDefinition>(animId);
+        if (animRes.IsFailure || animRes.Value.SpriteSheetResource == Ulid.Empty || animRes.Value.Frames.Count == 0)
+            return false;
+
+        var animDef = animRes.Value;
+        var sheetResId = animDef.SpriteSheetResource;
+
+        if (!Model.BoundSpriteSheets.TryGetValue(sheetResId, out var sheetInfo))
+        {
+            var loaded = false;
+            resourceManager.GetResource(sheetResId).OnSuccess(data =>
+            {
+                var tex2D = Texture2D.FromMemory(graphicsDevice, data);
+                sheetInfo = (imGuiRenderer.BindTexture(tex2D), new Point(tex2D.Width, tex2D.Height));
+                Model.BoundSpriteSheets[sheetResId] = sheetInfo;
+                loaded = true;
+            });
+            if (!loaded) return false;
+        }
+
+        totalFrames = animDef.Frames.Count;
+        if (Model.IsAnimPlaying && animDef.Fps > 0f && totalFrames > 1)
+        {
+            Model.AnimPlaybackTimer += deltaSeconds;
+            var ticks = (int)(Model.AnimPlaybackTimer * animDef.Fps);
+            currentFrameIndex = ticks % totalFrames;
+            Model.ManualFrameIndex = currentFrameIndex;
+        }
+        else
+        {
+            currentFrameIndex = Math.Clamp(Model.ManualFrameIndex, 0, totalFrames - 1);
+        }
+
+        int tileIdx = animDef.Frames[currentFrameIndex].TileIndex;
+        var fw = Math.Max(1, animDef.FrameWidth);
+        var fh = Math.Max(1, animDef.FrameHeight);
+        var cols = Math.Max(1, sheetInfo.SheetSize.X / fw);
+
+        var srcX = (tileIdx % cols) * fw;
+        var srcY = (tileIdx / cols) * fh;
+
+        var u0 = (float)srcX / sheetInfo.SheetSize.X;
+        var v0 = (float)srcY / sheetInfo.SheetSize.Y;
+        var u1 = (float)(srcX + fw) / sheetInfo.SheetSize.X;
+        var v1 = (float)(srcY + fh) / sheetInfo.SheetSize.Y;
+
+        sheetTexture = sheetInfo.TexRef;
+        uv0 = flipH ? new System.Numerics.Vector2(u1, v0) : new System.Numerics.Vector2(u0, v0);
+        uv1 = flipH ? new System.Numerics.Vector2(u0, v1) : new System.Numerics.Vector2(u1, v1);
+        frameSize = new Point(fw, fh);
+        flipHorizontally = flipH;
+        return true;
+    }
+
 }

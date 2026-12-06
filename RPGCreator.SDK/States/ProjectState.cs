@@ -20,7 +20,7 @@
 
 using System.Collections.Immutable;
 using Fluxor;
-using RPGCreator.SDK.Assets.MetaData;
+using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.SDK.States;
 
@@ -43,6 +43,9 @@ public record ProjectState(
     public IImmutableList<string> Modules => ProjectMetaData?.Modules.ToImmutableList() ?? ImmutableList<string>.Empty;
     
     public Ulid MainMapId => ProjectMetaData?.MainMapId ?? Ulid.Empty;
+    public Ulid MainMenuWidgetId => ProjectMetaData?.MainMenuWidgetId ?? Ulid.Empty;
+    public Ulid DefaultHudWidgetId => ProjectMetaData?.DefaultHudWidgetId ?? Ulid.Empty;
+    public Ulid PauseMenuWidgetId => ProjectMetaData?.PauseMenuWidgetId ?? Ulid.Empty;
     
     public bool HasProject => ProjectMetaData != null;
 }

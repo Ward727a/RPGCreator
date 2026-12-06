@@ -48,7 +48,6 @@ public class TilesetWidgetAsset : ComplexEditorUi<TilesetWidgetAssetController>
         if(ImGui.BeginChild("##TilesetManager", new Vector2(0, 0), ImGuiChildFlags.AlwaysUseWindowPadding))
         {
             DrawCreatorPopup();
-            DrawEditorPopup();
 
             DrawTopBar();
 
@@ -166,8 +165,7 @@ public class TilesetWidgetAsset : ComplexEditorUi<TilesetWidgetAssetController>
                 {
                     if (view is IEditorUiWindow viewWindow)
                     {
-                        TilesetEditor = viewWindow;
-                        TilesetEditor?.Open();
+                        EditorWindowManager.Open(viewWindow, MainEditorUiWindow.WindowGroup);
                     }
                     else
                     {
@@ -189,12 +187,5 @@ public class TilesetWidgetAsset : ComplexEditorUi<TilesetWidgetAssetController>
     private void DrawCreatorPopup()
     {
         _tilesetCreator?.Draw();
-    }
-
-    private IEditorUiWindow? TilesetEditor;
-    
-    private void DrawEditorPopup()
-    {
-        TilesetEditor?.Draw();
     }
 }

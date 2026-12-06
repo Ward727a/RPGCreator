@@ -23,13 +23,14 @@ using RPGCreator.SDK.ActorFeatures;
 using RPGCreator.SDK.Assets.Actors;
 using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Logging;
+using RPGCreator.SDK.Registry;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.EngineLib.Registry;
 
 [EngineService(typeof(IActorFeaturesRegistry))]
-public class ActorFeaturesRegistry(ITypesRegistry typesRegistry, IServiceProvider serviceProvider) : IActorFeaturesRegistry
+public class ActorFeaturesRegistry(ITypesRegistry typesRegistry, IServiceProvider serviceProvider, IDynamicVariableRegistry dynamicVariableRegistry) : IActorFeaturesRegistry
 {
     public IEnumerable<(Type featureType, ActorFeatureAttribute attribute)> Features => FeatureRegistry.Values;
     
@@ -47,6 +48,10 @@ public class ActorFeaturesRegistry(ITypesRegistry typesRegistry, IServiceProvide
                     return;
                 }
                 FeatureRegistry[urn] = (featureType, attribute);
+                if (ActivatorUtilities.CreateInstance(serviceProvider, featureType) is IActorFeatureData sampleInstance)
+                {
+                    sampleInstance.RegisterDynamicVariables(dynamicVariableRegistry);
+                }
             }).OnFailure(err =>
             {
                 Logger.Error("Couldn't register feature {type} due to an error while trying to get is URN discriminator: {err}", featureType, err);

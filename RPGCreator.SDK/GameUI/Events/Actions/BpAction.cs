@@ -18,49 +18,48 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Assets.Definitions.Blueprints;
+using RPGCreator.SDK.Assets.Blueprints;
+using RPGCreator.SDK.Blueprints;
 using RPGCreator.SDK.Common.Attributes;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.GameUI.Core;
 using RPGCreator.SDK.GameUI.Events.Contexts;
-using RPGCreator.SDK.Graph;
+using RPGCreator.SDK.Registry;
+using RPGCreator.SDK.Services.Assets;
 
 namespace RPGCreator.SDK.GameUI.Events.Actions;
 
-[GuiActionMeta("rpgc://gui/actions/bp_action", "Blueprint Action", "Allows to create a custom action from a blueprint.", supportedContexts: typeof(GuiEventContext))]
-public partial class BpAction : IGuiAction
+[GuiActionMeta("rpgc://gui/actions/bp_action", "Blueprint Action", "Executes an embedded or shared Blueprint graph when triggered.", supportedContexts: typeof(GuiEventContext))]
+public partial class BpAction(IAssetManager assetManager, IBlueprintRegistry blueprintRegistry) : IGuiAction
 {
     public string Name => "Blueprint Action";
-    public string Description => "Allows to create a custom action from a blueprint.";
+    public string Description => "Executes an embedded or shared Blueprint graph when triggered.";
     public Type[] SupportedEventContexts { get; } = [typeof(GuiEventContext)];
 
-    [GuiControlProperty(DisplayName = "Blueprint", Description = "The blueprint to use for this action.")]
-    private BlueprintData? _blueprintData;
-    
-    private BaseBpCompiledLogic _logic;
-    
-    private readonly CompiledBpContext _compiledBpContext = new(1);
+    [GuiControlProperty(DisplayName = "Blueprint", Description = "The embedded or shared blueprint executed by this action.")]
+    private BlueprintReference _blueprint = new();
 
     public void Execute(GuiEventContext context)
     {
-        _compiledBpContext.Arguments.SetArgument(0, BpValue.FromObject(context));
-        
-        if(_logic.Validate(_compiledBpContext))
-            _logic.Execute(_compiledBpContext);
-        else
-            Logger.Error("Blueprint action failed to validate.");
-    }
-
-    public bool Match(GuiEventContext context)
-    {
-        if (_blueprintData == null)
-            return false;
-        
-        var arguments = _blueprintData.Parameters.Where(p => p.IsArgument);
+        var graph = _blueprint.ResolveGraph(assetManager);
+        if (graph != null)
+        {
+            Logger.Debug("Executing Bp Action with GraphId: {gId}", args: [graph.GraphId]);
             
-        if(arguments.FirstOrDefault() is not { } BpValue)
-            return false;
-
-        return BpValue.Type == context.GetType();
+            var compiledContextArg = new CompiledBpContextArgs(1);
+            compiledContextArg.SetArgument(0, new BpValue(){ObjectValue = context.Sender});
+            
+            blueprintRegistry.ExecuteBlueprint(graph.GraphId, new CompiledBpContext(compiledContextArg)).OnFailure((
+                err) =>
+            {
+                Logger.Error("Failed to execute Blueprint Graph for Bp Action: {err}", args: [err]);
+            });
+        }
+        else
+        {
+            Logger.Error("Failed to resolve Blueprint Graph for Bp Action");
+        }
     }
+
+    public bool Match(GuiEventContext context) => true;
 }

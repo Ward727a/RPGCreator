@@ -18,21 +18,26 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Emit;
+using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.SDK;
-using RPGCreator.SDK.Assets.Definitions.Blueprints;
-using RPGCreator.SDK.Graph;
+using RPGCreator.SDK.Blueprints;
+using RPGCreator.SDK.Blueprints.CompilerLogic;
+using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Registry;
+using RPGCreator.SDK.Resources;
+using RPGCreator.Shared.Attributes;
+using RPGCreator.Shared.Enums;
 using RPGCreator.Shared.Types;
+using BlueprintData = RPGCreator.SDK.AssetsPre.Blueprints.BlueprintData;
 
 namespace RPGCreator.EngineLib.Registry;
 
-public class BlueprintRegistry : IBlueprintRegistry
+[EngineService(typeof(IBlueprintRegistry), ServiceLifetime.Singleton, EngineModeFlags.All)]
+public class BlueprintRegistry(IResourceManager resourceManager) : IBlueprintRegistry
 {
     private readonly Dictionary<Ulid, BlueprintData> _blueprints = new();
     private readonly Dictionary<Ulid, BaseBpCompiledLogic> _bpCompiledLogics = new();
+
     public int BlueprintCount => _blueprints.Count;
 
     public Result RegisterBlueprintLogic(Ulid id, BaseBpCompiledLogic logic)
@@ -147,5 +152,88 @@ public class BlueprintRegistry : IBlueprintRegistry
     {
         // return EditorUiServices.BpCompiler.Build(blueprintData);
         return "";
+    }
+    
+    private const string BlueprintsDllResourcePath = "Blueprints/GlobalBlueprints.dll";
+
+    public Result CompileProjectBlueprints()
+    {
+        string cacheDir = Path.Combine(RpgEnv.PathFormat.GetCacheFolder(), "Blueprints");
+        if (!Directory.Exists(cacheDir))
+            return Result.Ok();
+
+        string[] csFiles = Directory.GetFiles(cacheDir, "bp_*.cs");
+        if (csFiles.Length == 0)
+            return Result.Ok();
+
+        var extraRefs = new List<string>
+        {
+            typeof(BaseBpCompiledLogic).Assembly.Location,
+            typeof(Result).Assembly.Location
+        };
+
+        var compileResult = CodeCompiler.CompileToDll(
+            "RPGCreator.Generated.Blueprints",
+            csFiles,
+            "GlobalBlueprints.dll",
+            extraRefs).GetAwaiter().GetResult();
+
+        if (compileResult.IsFailure)
+            return Result.Fail(compileResult.Error);
+
+        return resourceManager.SaveSystemResource(BlueprintsDllResourcePath, compileResult.Value)
+            .OnSuccess(() =>
+            {
+                Logger.Debug("Compiled blueprint to resource folder.");
+            }).OnFailure(err =>
+            {
+                Logger.Error($"Failed to compile blueprint: {err}");
+            });
+    }
+
+    public Result LoadCompiledBlueprints()
+    {
+        var resourceResult = resourceManager.GetResource(BlueprintsDllResourcePath);
+        if (resourceResult.IsFailure)
+            return Result.Ok();
+
+        try
+        {
+            var assembly = System.Reflection.Assembly.Load(resourceResult.Value.ToArray());
+
+            const string prefix = "bp_class_";
+            foreach (var type in assembly.GetTypes())
+            {
+                if (type.IsAbstract || !typeof(BaseBpCompiledLogic).IsAssignableFrom(type))
+                    continue;
+
+                if (type.Name.StartsWith(prefix, StringComparison.Ordinal) &&
+                    Ulid.TryParse(type.Name.AsSpan(prefix.Length), out Ulid graphId))
+                {
+                    if (Activator.CreateInstance(type) is BaseBpCompiledLogic instance)
+                    {
+                        _bpCompiledLogics[graphId] = instance;
+                    }
+                }
+            }
+
+            return Result.Ok();
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail($"Failed to load GlobalBlueprints.dll from resources: {ex.Message}");
+        }
+    }
+
+    public Result ExecuteBlueprint(Ulid id, ICompiledBpContext context)
+    {
+        if (!_bpCompiledLogics.TryGetValue(id, out var logic))
+            return Result.Fail($"Compiled blueprint logic '{id}' not found.");
+
+        if (!logic.Validate(context))
+            return Result.Fail($"Blueprint '{id}' validation failed.");
+
+        logic.Execute(context);
+        return Result.Ok();
     }
 }

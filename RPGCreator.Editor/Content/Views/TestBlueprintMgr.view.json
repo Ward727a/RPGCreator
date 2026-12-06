@@ -1,0 +1,15 @@
+﻿{
+  "ViewId": "rpgc://views/asset_manager/test_bp",
+  "TargetClass": "RPGCreator.Editor.UI.Controllers.Widgets.AssetsManager.TestBlueprintMgr",
+  "Name": "Test BP",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/asset_manager",
+      "TargetBindId": "Menu",
+      "Data": {
+        "MenuName": "Test BP",
+        "MenuDescription": "Test for Blueprint."
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-﻿using RPGCreator.SDK.Assets.MetaData;
+﻿using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.SDK.Projects;
 

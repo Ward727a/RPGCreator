@@ -18,15 +18,19 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Fluxor;
 using Hexa.NET.ImGui;
 using MediatR;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Mediator.Messages;
 using RPGCreator.SDK.Modules.Editor.Ui;
+using RPGCreator.SDK.Scenes;
 using RPGCreator.SDK.Services.EngineService;
+using RPGCreator.SDK.States;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.Editor.UI.Views;
@@ -36,6 +40,8 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
     public const string WindowGroup = "Editor";
     private readonly IMediator _mediator;
     private readonly IGamePlayerService _gamePlayerService;
+    private readonly IState<SceneState> _sceneState;
+    private readonly IState<ProjectState> _projectState;
 
     private class MenuNode
     {
@@ -65,10 +71,12 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
     
     private const string OPENED_TOOLS_KEY = "opened_tools";
     
-    public MainEditorUiWindow(IEditorViewContext context, EditorViewDefinition definition, IMediator mediator, IGamePlayerService gamePlayerService) : base(context, definition)
+    public MainEditorUiWindow(IEditorViewContext context, EditorViewDefinition definition, IMediator mediator, IGamePlayerService gamePlayerService, IState<SceneState> sceneState, IState<ProjectState> projectState) : base(context, definition)
     {
         _mediator = mediator;
         _gamePlayerService = gamePlayerService;
+        _sceneState = sceneState;
+        _projectState = projectState;
         Store.AddOrEdit("hello", "world!");
         
         _openedTools = Store.GetOrDefault<HashSet<URN>>(OPENED_TOOLS_KEY, []);
@@ -180,9 +188,14 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
         {
             GenerateMenuItems(_menuItems);
 
-            if (ImGui.MenuItem("Play(test)"))
+            if (ImGui.MenuItem("Play(current map)"))
             {
-                _gamePlayerService.StartDebugGame();
+                _gamePlayerService.StartDebugGame(_sceneState.Value.CurrentMapId);
+            }
+            
+            if(ImGui.MenuItem("Play(from start)"))
+            {
+                _gamePlayerService.StartDebugGame(Ulid.Empty);
             }
 
             ImGui.EndMenuBar();

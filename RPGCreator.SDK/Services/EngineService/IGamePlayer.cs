@@ -26,6 +26,6 @@ public interface IGamePlayerService : IService
     public void StartGame();
     public void LoadGame(string saveFilePath);
     public void StartGameAt(Ulid mapId);
-    public void StartDebugGame();
+    public void StartDebugGame(Ulid mapId);
     public void StopGame();
 }

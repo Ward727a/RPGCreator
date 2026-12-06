@@ -27,6 +27,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using Hexa.NET.ImGui;
+using Hexa.NET.ImNodes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.RuntimeLib.FNA;
@@ -61,6 +62,10 @@ public class ImGuiRenderer
 
         ImGuiContextPtr context = ImGui.CreateContext();
         ImGui.SetCurrentContext(context);
+        
+        ImNodesContextPtr nodesContext = ImNodes.CreateContext();
+        ImNodes.SetImGuiContext(context);
+        ImNodes.SetCurrentContext(nodesContext);
 
         _graphicsDevice = game.GraphicsDevice;
         _textures = new Dictionary<ImTextureID, TextureInfo>();
@@ -566,7 +571,11 @@ public class ImGuiRenderer
                     
                     Logger.Error($"Could not find a texture with id '{texId}', please check your bindings!");
                 }
-
+                
+                _graphicsDevice.SamplerStates[0] = textureInfo.Texture.Name == "FontTexture"
+                    ? SamplerState.LinearClamp
+                    : SamplerState.PointClamp;
+                
                 _graphicsDevice.ScissorRectangle = new Rectangle(
                     (int)drawCmd->ClipRect.X,
                     (int)drawCmd->ClipRect.Y,
@@ -624,6 +633,7 @@ public class ImGuiRenderer
 
         _textures.Clear();
 
+        ImNodes.DestroyContext();
         ImGui.DestroyContext();
     }
 }

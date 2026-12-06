@@ -93,7 +93,6 @@ public class Editor : Game
         
         ImConfig.Initialize(_provider, _imGuiRenderer, this);
         
-        ImGui.CreateContext();
         ImGuiIOPtr io = ImGui.GetIO();
         
         ImAnim.Initialize(); // Initialize the base ImAnimPool<T>

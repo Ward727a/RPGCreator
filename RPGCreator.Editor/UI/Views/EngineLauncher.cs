@@ -38,21 +38,40 @@ public class EngineLauncher : SimpleEditorUiWindow
 {
     private readonly IProjectsManager _projectsManager;
     private readonly Game _game;
-    public static ImGuiWindowFlags Flags => ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoDocking | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
 
-    private readonly ImAnimPointer<Vector4> _errorNameAnimInt = ImAnim.Create(ImGui.GetStyle().Colors[(int)ImGuiCol.Text], ImGuiExt.Colors.Error,
-        .3f);
-    private readonly ImAnimPointer<Vector4> _errorProjectAnimInt = ImAnim.Create(ImGui.GetStyle().Colors[(int)ImGuiCol.Text], ImGuiExt.Colors.Error,
-        .3f);
-    
-    
+    public static ImGuiWindowFlags Flags =>
+        ImGuiWindowFlags.NoMove |
+        ImGuiWindowFlags.NoDocking |
+        ImGuiWindowFlags.NoResize |
+        ImGuiWindowFlags.NoCollapse;
+
+    private readonly ImAnimPointer<Vector4> _errorNameAnimInt =
+        ImAnim.Create(ImGui.GetStyle().Colors[(int)ImGuiCol.Text], ImGuiExt.Colors.Error, .3f);
+    private readonly ImAnimPointer<Vector4> _errorProjectAnimInt =
+        ImAnim.Create(ImGui.GetStyle().Colors[(int)ImGuiCol.Text], ImGuiExt.Colors.Error, .3f);
+
     private readonly Texture2D _rpgCreatorLogo;
     public ImTextureRef RpgCreatorLogoImGui { get; set; }
 
-    public EngineLauncher(IProjectsManager projectsManager, ImGuiRenderer imGuiRenderer, GraphicsDevice graphicsDevice, Game game, IEditorViewContext context, EditorViewDefinition definition) : base(context, definition)
+    private readonly Dictionary<string, IBaseProject> _projectMetadataCache = new();
+    public IBaseProject? _selectedProject = null;
+
+    private string _searchQuery = string.Empty;
+    private bool _isCreatingNewProject = false;
+    private bool _deleteFoldersToo;
+    private bool _deleteProject = false;
+    private bool _editProject = false;
+    private bool _openProject = false;
+
+    public EngineLauncher(
+        IProjectsManager projectsManager,
+        ImGuiRenderer imGuiRenderer,
+        GraphicsDevice graphicsDevice,
+        Game game,
+        IEditorViewContext context,
+        EditorViewDefinition definition) : base(context, definition)
     {
-        
-        _rpgCreatorLogo = LoadImageFromDisk(graphicsDevice, AppDomain.CurrentDomain.BaseDirectory + "/Content/logo.png");
+        _rpgCreatorLogo = LoadImageFromDisk(graphicsDevice, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Content", "logo.png"));
         RpgCreatorLogoImGui = imGuiRenderer.BindTexture(_rpgCreatorLogo);
         _projectsManager = projectsManager;
         _game = game;
@@ -60,16 +79,14 @@ public class EngineLauncher : SimpleEditorUiWindow
         ImAnim.Stop(_errorProjectAnimInt);
     }
 
-
     public Texture2D LoadImageFromDisk(GraphicsDevice graphicsDevice, string filePath)
     {
         using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
-    
         var value = Texture2D.FromStream(graphicsDevice, fileStream);
         value.Name = "FromLoadImageFromDisk_InEditor";
         return value;
     }
-    
+
     public override void OnOpened()
     {
         ImGui.SetNextWindowFocus();
@@ -80,262 +97,330 @@ public class EngineLauncher : SimpleEditorUiWindow
         ImAnim.Destroy(_errorNameAnimInt);
         ImAnim.Destroy(_errorProjectAnimInt);
     }
-    
-    private bool _jumpToNewProject;
-    private bool _deleteFoldersToo;
-    
+
     public override void Draw(EDrawAs drawAs = EDrawAs.Unknown)
     {
         ImGuiViewportPtr viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.WorkPos);
         ImGui.SetNextWindowSize(viewport.WorkSize);
         ImGui.SetNextWindowViewport(viewport.ID);
-        
-        if(ImGui.Begin(Name, Flags))
+
+        if (ImGui.Begin(Name, Flags))
         {
-            if(ImGui.BeginTabBar("EngineLauncherTabs"))
+            if (ImGui.BeginTable("##LauncherMainTable", 2, ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.Resizable))
             {
-                if (ImGui.BeginTabItem("Projects list"))
+                ImGui.TableSetupColumn("##ProjectsListCol", ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn("##RightDetailsCol", ImGuiTableColumnFlags.WidthFixed, 420f);
+
+                // --- LEFT COLUMN: Toolbar & Projects Table (matches CharacterMgr / SkillMgr style) ---
+                ImGui.TableNextColumn();
+                DrawLeftProjectsColumn();
+
+                // --- RIGHT COLUMN: Selected Project Inspector OR New Project Form ---
+                ImGui.TableNextColumn();
+                if (_isCreatingNewProject)
                 {
-                    DrawProjectList();
-                    ImGui.EndTabItem();
+                    DrawNewProjectPanel();
+                }
+                else
+                {
+                    DrawSelectedProjectInspector();
                 }
 
-                ImGuiTabItemFlags tabItemFlags = ImGuiTabItemFlags.None;
-
-                if (_jumpToNewProject)
-                {
-                    tabItemFlags |= ImGuiTabItemFlags.SetSelected;
-                    _jumpToNewProject = false;
-                }
-
-                if (ImGui.BeginTabItem("New project", tabItemFlags))
-                {
-                    DrawNewProject();
-                    ImGui.EndTabItem();
-                }
+                ImGui.EndTable();
             }
-            ImGui.EndTabBar();
-            
+
             DrawDeletePopup();
             DrawEditProjectPopup();
             DrawOpenLoadingPopup();
         }
         ImGui.End();
-
-    }
-    
-    #region ProjectList
-    private void DrawProjectList()
-    {
-        if(ImGui.BeginChild("Projects list"))
-        {
-            var projects = _projectsManager.GetAllProjects();
-            if (projects.Count == 0)
-            {
-                DrawNoProjects();
-            }
-            else
-            {
-                DrawProjects(projects);
-            }
-        }
-        ImGui.EndChild();
     }
 
-    private void DrawNoProjects()
+    #region Left Column: Projects List
+
+    private void DrawLeftProjectsColumn()
     {
-        ImGui.CenteredText("No Project Found", ImGuiExt.CenteringDirection.Both);
-        if (ImGui.CenteredButton("Create New Project", ImGuiExt.CenteringDirection.Horizontal))
+        // Toolbar (identical pattern to your Asset Managers)
+        if (ImGui.Button("New Project", ImGuiExt.ButtonType.Success))
         {
-            _jumpToNewProject = true;
+            _isCreatingNewProject = true;
         }
-    }
 
-    private readonly Dictionary<string, IBaseProject> _projectMetadataCache = new();
-
-    private void DrawProjects(List<ProjectLink> projectLinks)
-    {
-        if (ImGui.BeginChild("ProjectListRegion"))
-        {
-            ImGuiListClipper clipper = new ImGuiListClipper();
-        
-            clipper.Begin(projectLinks.Count);
-
-            while (clipper.Step())
-            {
-                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
-                {
-                    var projectLink = projectLinks[i];
-
-                    if (!_projectMetadataCache.TryGetValue(projectLink.ProjectLastKnownPath, out var metadata))
-                    {
-                        if (_projectsManager.TryGetProject(projectLink.ProjectLastKnownPath, out metadata))
-                        {
-                            _projectMetadataCache[projectLink.ProjectLastKnownPath] = metadata;
-                        }
-                        else
-                        {
-                            clipper.End(); 
-                            continue; 
-                        }
-                    }
-
-                    DrawSingleProjectItem(metadata, i);
-                }
-            }
-        
-        }
-        ImGui.EndChild();
-    }
-
-    public IBaseProject? _selectedProject = null;
-    private bool _deleteProject = false;
-    private bool _editProject = false;
-    private bool _openProject = false;
-    
-    private void DrawSingleProjectItem(IBaseProject project, int id)
-    {
-        var metadata = project.MetaData;
-        var drawList = ImGui.GetWindowDrawList();
-
-        drawList.ChannelsSplit(2);
-        
-        drawList.ChannelsSetCurrent(1);
-        
-        ImGui.Text($"Engine V{metadata.EditorVersion.ToString()}");
-        if (ImGui.BeginItemTooltip())
-        {
-            ImGui.Text("The engine version that this project was made with.");
-            ImGui.EndTooltip();
-        }
         ImGui.SameLine();
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() + ImGui.CalcTextSize("V").Y * .5f);
-        ImGui.Separator();
-        
-        ImGui.PushID(id);
-        
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 10.0f);
-        ImGui.BeginGroup();
+        ImGui.BeginDisabled(_selectedProject == null);
+
+        if (ImGui.Button("Open"))
         {
-            if (ImGui.BeginTable("##project_table", 2))
+            _openProject = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Edit##Edit_project"))
+        {
+            _editProject = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Delete##delete_project", ImGuiExt.ButtonType.Error))
+        {
+            _deleteProject = true;
+        }
+
+        ImGui.EndDisabled();
+
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1f);
+        ImGui.InputTextWithHint("##SearchProjects", "Search project...", ref _searchQuery, 128);
+
+        ImGui.Separator();
+
+        var projectLinks = _projectsManager.GetAllProjects();
+        if (projectLinks.Count == 0)
+        {
+            ImGui.TextDisabled("No projects found. Click 'New Project' to create one.");
+            return;
+        }
+
+        if (ImGui.BeginTable("##ProjectsTable", 4, ImGuiTableFlags.BordersInner | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable | ImGuiTableFlags.ScrollY))
+        {
+            ImGui.TableSetupColumn("##Logo", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 32f);
+            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 180f);
+            ImGui.TableSetupColumn("Version", ImGuiTableColumnFlags.WidthFixed, 80f);
+            ImGui.TableSetupColumn("Directory", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableHeadersRow();
+
+            for (int i = 0; i < projectLinks.Count; i++)
             {
-                ImGui.TableSetupColumn("##Icon", ImGuiTableColumnFlags.WidthFixed, 64f);
-                ImGui.TableSetupColumn("##Data", ImGuiTableColumnFlags.WidthStretch);
-                
-                ImGui.TableNextColumn();
-                ImGui.Image(RpgCreatorLogoImGui, new Vector2(64));
-
-                ImGui.TableNextColumn();
-
-                if (ImGui.BeginTable("##project_data", 2))
+                var link = projectLinks[i];
+                if (!_projectMetadataCache.TryGetValue(link.ProjectLastKnownPath, out var proj))
                 {
-                    ImGui.TableSetupColumn("##FirstColumn", ImGuiTableColumnFlags.WidthFixed);
-                    ImGui.TableSetupColumn("##SecondColumn", ImGuiTableColumnFlags.WidthStretch);
-                    
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Name:");
-                    ImGui.TableNextColumn();
-                    ImGui.TextWrapped(metadata.Name);
-                    
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Description:");
-                    ImGui.TableNextColumn();
-                    if(string.IsNullOrWhiteSpace(metadata.Description))
+                    if (_projectsManager.TryGetProject(link.ProjectLastKnownPath, out proj) && proj != null)
                     {
-                        ImGui.TextColored(ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled], "No description available.");
+                        _projectMetadataCache[link.ProjectLastKnownPath] = proj;
                     }
-                    else
-                    {
-                        ImGui.TextWrapped(metadata.Description);
-                    }
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Author(s):");
-                    ImGui.TableNextColumn();
-                    if (metadata.Authors.Count <= 0)
-                    {
-                        ImGui.TextColored(ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled], "No author available.");
-                    }
-                    else
-                    {
-                        ImGui.TextWrapped(string.Join(", ", metadata.Authors));
-                    }
-                    
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Directory:");
-                    ImGui.TableNextColumn();
-                    ImGui.TextWrapped(metadata.Directory);
-
-                    if (_selectedProject == project)
-                    {
-                        ImGui.TableNextColumn();
-                        ImGui.TableNextColumn();
-                        
-                        var availSize = ImGui.GetContentRegionAvail();
-                        var paddingBetweenButton = ImGui.GetStyle().ItemSpacing.X;
-                        
-                        ImGui.BeginGroup();
-                        ImGui.SetCursorPosX(availSize.X + paddingBetweenButton * 3);
-                        if (ImGui.Button("Delete", ImGuiExt.ButtonType.Error))
-                        {
-                            _deleteProject = true;
-                        }
-                        ImGui.SameLine();
-                        if (ImGui.Button("Edit"))
-                        {
-                            _editProject = true;
-                        }
-                        ImGui.SameLine();
-                        if (ImGui.Button("Open"))
-                        {
-                            Logger.Debug("Open button clicked.");
-                            _openProject = true;
-                        }
-                        ImGui.EndGroup();
-                    }
-                    
-                    ImGui.EndTable();
                 }
 
-                ImGui.EndTable();
+                if (proj == null) continue;
+
+                var meta = proj.MetaData;
+                if (!string.IsNullOrWhiteSpace(_searchQuery) &&
+                    !meta.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) &&
+                    !meta.Directory.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                ImGui.PushID(i);
+                ImGui.TableNextRow();
+
+                // Column 1: Icon + Full-row Selectable
+                ImGui.TableNextColumn();
+                var pos = ImGui.GetCursorPos();
+                bool isSelected = _selectedProject?.MetaData.Unique == meta.Unique && !_isCreatingNewProject;
+
+                if (ImGui.Selectable("##SelectProj", isSelected, ImGuiSelectableFlags.SpanAllColumns | ImGuiSelectableFlags.AllowDoubleClick, new Vector2(0, 32)))
+                {
+                    _selectedProject = proj;
+                    _isCreatingNewProject = false;
+
+                    if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+                    {
+                        _openProject = true;
+                    }
+                }
+
+                ImGui.SetCursorPos(pos);
+                ImGui.Image(RpgCreatorLogoImGui, new Vector2(32, 32));
+
+                // Column 2: Name
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextEllipsis(meta.Name);
+
+                // Column 3: Engine Version
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextDisabled($"v{meta.EditorVersion}");
+
+                // Column 4: Directory
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextDisabled(meta.Directory);
+
+                ImGui.PopID();
             }
+
+            ImGui.EndTable();
         }
+    }
+
+    #endregion
+
+    #region Right Column: Selected Project Inspector
+
+    private void DrawSelectedProjectInspector()
+    {
+        ImGui.SeparatorText("Project Details");
+
+        if (_selectedProject == null)
+        {
+            ImGui.TextDisabled("Select a project on the left to view its details, or double-click a project to open it.");
+            return;
+        }
+
+        var meta = _selectedProject.MetaData;
+
+        ImGui.Image(RpgCreatorLogoImGui, new Vector2(64, 64));
+        ImGui.SameLine();
+        ImGui.BeginGroup();
+        ImGui.Text(meta.Name);
+        ImGui.TextDisabled($"Engine Version: v{meta.EditorVersion}");
+        ImGui.TextDisabled(meta.Authors.Count > 0
+            ? $"Authors: {string.Join(", ", meta.Authors)}"
+            : "Authors: None");
         ImGui.EndGroup();
 
-        var isPressed = ImGui.IsItemClicked(ImGuiMouseButton.Left);
-
-        if (isPressed)
+        ImGui.SeparatorText("Description");
+        if (string.IsNullOrWhiteSpace(meta.Description))
         {
-            _selectedProject = project;
+            ImGui.TextDisabled("No description available.");
         }
-        
-        var isHovered = ImGui.IsItemHovered();
-        var min = ImGui.GetItemRectMin();
-        var max = ImGui.GetItemRectMax();
-
-        drawList.ChannelsSetCurrent(0);
-
-        uint rectColor;
-
-        if (isHovered)
-        { 
-            rectColor = ImGui.ColorConvertFloat4ToU32(new Vector4(.23f, .53f, .88f, .2f));
-            drawList.AddRectFilled(min, max, rectColor, 4.0f); // 4.0f = arrondi des bords (optionnel)
-        }
-
-        if (isPressed || _selectedProject?.MetaData.Unique == metadata.Unique)
+        else
         {
-            rectColor = ImGui.ColorConvertFloat4ToU32(new Vector4(.23f, .53f, .88f, .2f));
-            drawList.AddRectFilled(min, max, rectColor, 4.0f); // 4.0f = arrondi des bords (optionnel)
+            ImGui.TextWrapped(meta.Description);
         }
-        
-        drawList.ChannelsMerge();
-        
-        ImGui.PopID();
+
+        ImGui.SeparatorText("Location");
+        ImGui.TextWrapped(meta.Directory);
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        if (ImGui.Button("Open Project", ImGuiExt.ButtonType.Success))
+        {
+            _openProject = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Edit"))
+        {
+            _editProject = true;
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Delete", ImGuiExt.ButtonType.Error))
+        {
+            _deleteProject = true;
+        }
     }
-    
-    
+
+    #endregion
+
+    #region Right Column: New Project Panel
+
+    private string _newProjectName = "";
+    private string _newProjectDescription = "";
+    private string _newProjectFolder = "";
+    private bool _missingField;
+
+    private void DrawNewProjectPanel()
+    {
+        ImGui.SeparatorText("Create New Project");
+
+        ImGui.TextColored(ImAnim.Get(_errorNameAnimInt), "(*) Project Name:");
+        ImGui.SetNextItemWidth(-1f);
+        ImGui.InputText("##NewProjectName", ref _newProjectName, 256);
+
+        ImGui.Spacing();
+        ImGui.Text("Description:");
+        ImGui.SetNextItemWidth(-1f);
+        ImGui.InputTextMultiline("##NewProjectDescription", ref _newProjectDescription, 256, new Vector2(-1f, 90f));
+
+        ImGui.Spacing();
+        ImGui.TextColored(ImAnim.Get(_errorProjectAnimInt), "(*) Project Folder:");
+
+        var availWidth = ImGui.GetContentRegionAvail().X;
+        var buttonSize = ImGui.CalcButtonSize("Choose...");
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+
+        ImGui.SetNextItemWidth(availWidth - buttonSize.X - spacing);
+        ImGui.InputText("##NewProjectFolder", ref _newProjectFolder, 256);
+        ImGui.SameLine();
+        ImGui.OpenFolderDialogButton("Choose...", new ImGuiExt.FolderDialogParameters(_game.Window.Handle, folders =>
+        {
+            if (folders.Length > 0)
+            {
+                _newProjectFolder = folders[0];
+            }
+        })
+        {
+            DefaultLocation = _newProjectFolder
+        });
+
+        ImGui.Spacing();
+        ImGui.TextDisabled("All fields with a '(*)' are required. The folder must be empty.");
+        ImGui.Separator();
+
+        if (ImGui.Button("Create Project", ImGuiExt.ButtonType.Success))
+        {
+            ValidateAndCreateProject();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Cancel"))
+        {
+            _isCreatingNewProject = false;
+        }
+    }
+
+    private void ValidateAndCreateProject()
+    {
+        _missingField = false;
+
+        if (string.IsNullOrWhiteSpace(_newProjectName))
+        {
+            if (ImAnim.IsReverse(_errorNameAnimInt))
+                ImAnim.Reverse(_errorNameAnimInt);
+            ImAnim.Start(_errorNameAnimInt);
+            _missingField = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(_newProjectFolder) || !Directory.Exists(_newProjectFolder))
+        {
+            if (ImAnim.IsReverse(_errorProjectAnimInt))
+                ImAnim.Reverse(_errorProjectAnimInt);
+            ImAnim.Start(_errorProjectAnimInt);
+            ImNotify.Show("Invalid Folder", "Please select a valid existing folder.", NotifyType.Error);
+            return;
+        }
+
+        if (Directory.GetFiles(_newProjectFolder).Length > 0 ||
+            Directory.GetDirectories(_newProjectFolder).Length > 0)
+        {
+            ImNotify.Show("Directory not empty", "The selected project folder is not empty. Please select an empty folder.", NotifyType.Error);
+            if (ImAnim.IsReverse(_errorProjectAnimInt))
+                ImAnim.Reverse(_errorProjectAnimInt);
+            ImAnim.Start(_errorProjectAnimInt);
+            return;
+        }
+
+        if (!_missingField)
+        {
+            _projectsManager.CreateProject(_newProjectName.Trim(), _newProjectFolder, _newProjectDescription);
+            ImNotify.Show("Project Created", $"The project '{_newProjectName}' has been created successfully.", NotifyType.Success);
+            _newProjectName = "";
+            _newProjectDescription = "";
+            _newProjectFolder = "";
+            _isCreatingNewProject = false;
+        }
+    }
+
+    #endregion
+
+    #region Popups (Delete, Edit, Loading)
+
     private void DrawDeletePopup()
     {
         if (_deleteProject)
@@ -354,39 +439,38 @@ public class EngineLauncher : SimpleEditorUiWindow
             {
                 ImGui.Text("Are you sure that you want to delete the project '");
                 ImGui.SameLine(0f, 0f);
-                ImGui.TextColored(new Vector4(0.8f, 0.2f, 0.2f, 1.0f), _selectedProject.MetaData.Name);
+                ImGui.TextColored(ImGuiExt.Colors.Error, _selectedProject.MetaData.Name);
                 ImGui.SameLine(0f, 0f);
                 ImGui.Text("'?");
-                ImGui.Text("This project will be lost forever! (A long time!)");
+                ImGui.TextDisabled("This action cannot be undone!");
                 ImGui.Separator();
 
-                ImGui.Checkbox("Also delete the project folder", ref _deleteFoldersToo);
+                ImGui.Checkbox("Also delete the project folder from disk", ref _deleteFoldersToo);
                 if (_deleteFoldersToo)
                 {
-                    ImGui.Text("WARNING: This will delete EVERYTHING in the project folder!");
+                    ImGui.TextColored(ImGuiExt.Colors.Error, "WARNING: This will delete EVERYTHING in the project folder!");
                 }
-                
+
                 ImGui.Separator();
 
-                if (ImGui.Button("Yes, delete it", new Vector2(120, 0)))
+                if (ImGui.Button("Yes, delete it", ImGuiExt.ButtonType.Error))
                 {
-                    Logger.Debug($"Project '{_selectedProject.MetaData.Name}' deleted.");
                     _projectsManager.DeleteProject(_selectedProject);
 
-                    if (_deleteFoldersToo)
+                    if (_deleteFoldersToo && Directory.Exists(_selectedProject.MetaData.Directory))
                     {
                         Directory.Delete(_selectedProject.MetaData.Directory, true);
                     }
 
+                    _projectMetadataCache.Remove(_selectedProject.MetaData.Directory);
                     _deleteFoldersToo = false;
                     ImNotify.Show("Project deleted", $"Project '{_selectedProject.MetaData.Name}' deleted.", NotifyType.Error);
                     _selectedProject = null;
                     ImGui.CloseCurrentPopup();
                 }
-                
+
                 ImGui.SameLine();
-                
-                if (ImGui.Button("Cancel", new Vector2(120, 0)))
+                if (ImGui.Button("Cancel"))
                 {
                     ImGui.CloseCurrentPopup();
                 }
@@ -402,112 +486,58 @@ public class EngineLauncher : SimpleEditorUiWindow
 
     private void DrawEditProjectPopup()
     {
-        
-        if (_editProject)
+        if (_editProject && _selectedProject != null)
         {
             ImGui.OpenPopup("Edit Project");
             _editProject = false;
-                
-            _editedProjectName = ""+_selectedProject.MetaData.Name;
-            _editedProjectDescription = ""+_selectedProject.MetaData.Description;
+
+            _editedProjectName = _selectedProject.MetaData.Name;
+            _editedProjectDescription = _selectedProject.MetaData.Description;
             _editedProjectAuthors = [.. _selectedProject.MetaData.Authors];
         }
 
-        if (ImGui.BeginPopupModal("Edit Project", ImGuiWindowFlags.NoResize))
+        if (ImGui.BeginPopupModal("Edit Project", ImGuiWindowFlags.AlwaysAutoResize))
         {
-            ImGui.SetWindowSize(new Vector2(400, 300));
             if (_selectedProject == null)
             {
                 ImGui.CloseCurrentPopup();
             }
             else
             {
-                
-                ImGui.Text("Edit Project '");
-                ImGui.SameLine(0f, 0f);
-                ImGui.Text(_selectedProject.MetaData.Name);
-                ImGui.SameLine(0f, 0f);
-                ImGui.Text("':");
-                ImGui.Separator();
-                
-                ImGui.BeginTable("EditProjectTable", 2, ImGuiTableFlags.None);
+                ImGui.InputText("Name", ref _editedProjectName, 256);
+                ImGui.InputTextMultiline("Description", ref _editedProjectDescription, 256, new Vector2(300, 80));
+
+                ImGui.SeparatorText("Authors");
+                ImGui.InputTextWithHint("##NewAuthor", "Author name...", ref _editedNewProjectAuthor, 256);
+                ImGui.SameLine();
+                if (ImGui.Button("Add") && !string.IsNullOrWhiteSpace(_editedNewProjectAuthor))
                 {
-                    ImGui.TableSetupColumn("##FirstColumn", ImGuiTableColumnFlags.WidthFixed);
-                    ImGui.TableSetupColumn("##SecondColumn", ImGuiTableColumnFlags.WidthStretch);
-
-                    ImGui.TableNextRow();
-
-                    ImGui.TableSetColumnIndex(0);
-                    ImGui.AlignTextToFramePadding();
-
-                    ImGui.TextColored(ImAnim.Get(_errorNameAnimInt), "(*) Project Name:");
-
-                    ImGui.TableSetColumnIndex(1);
-                    ImGui.SetNextItemWidth(-1.0f);
-                    ImGui.InputText("##ProjectName", ref _editedProjectName, 256);
-
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Project Description:");
-
-                    ImGui.TableNextColumn();
-                    ImGui.SetNextItemWidth(-1.0f);
-                    ImGui.InputTextMultiline("##ProjectDescription", ref _editedProjectDescription, 256);
-                    if (string.IsNullOrEmpty(_editedProjectDescription) && !ImGui.IsItemActive())
-                    {
-                        var pos = ImGui.GetItemRectMin();
-                        pos.X += ImGui.GetStyle().FramePadding.X;
-                        pos.Y += ImGui.GetStyle().FramePadding.Y;
-
-                        ImGui.GetWindowDrawList().AddText(
-                            pos, 
-                            ImGui.GetColorU32(ImGuiCol.TextDisabled), 
-                            "(Optional)"
-                        );
-                    }
-                    
-                    ImGui.TableNextColumn();
-                    ImGui.Text("Project Authors:");
-                    
-                    ImGui.TableNextColumn();
-                    ImGui.InputTextWithHint("##ProjectAuthors", "Type here a new author", ref _editedNewProjectAuthor, 256);
-                    ImGui.SameLine();
-                    if (ImGui.Button("Add"))
-                    {
-                        _editedProjectAuthors.Add(_editedNewProjectAuthor);
-                        _editedNewProjectAuthor = "";
-                    }
-                    ImGui.BeginGroup();
-
-                    var copyArray = _editedProjectAuthors.ToArray();
-                    for (int i = 0; i < copyArray.Length; i++)
-                    {
-                        var author = copyArray[i];
-                        ImGui.Text("-");
-                        ImGui.SameLine();
-                        ImGui.Text(author);
-                        ImGui.SameLine();
-                        if (ImGui.Button($"Remove##{i}"))
-                        {
-                            _editedProjectAuthors.RemoveAt(i);
-                        }
-                    }
-                    
-                    ImGui.EndGroup();
+                    _editedProjectAuthors.Add(_editedNewProjectAuthor.Trim());
+                    _editedNewProjectAuthor = "";
                 }
-                ImGui.EndTable();
 
-                if (ImGui.Button("Save change", new Vector2(120, 0)))
+                for (int i = _editedProjectAuthors.Count - 1; i >= 0; i--)
+                {
+                    ImGui.Text($"- {_editedProjectAuthors[i]}");
+                    ImGui.SameLine();
+                    if (ImGui.SmallButton($"Remove##{i}"))
+                    {
+                        _editedProjectAuthors.RemoveAt(i);
+                    }
+                }
+
+                ImGui.Separator();
+
+                if (ImGui.Button("Save", ImGuiExt.ButtonType.Success))
                 {
                     _selectedProject.MetaData.Name = _editedProjectName;
                     _selectedProject.MetaData.Description = _editedProjectDescription;
                     _selectedProject.MetaData.Authors = _editedProjectAuthors;
-                    Logger.Debug($"Project '{_selectedProject.MetaData.Name}' edited.");
                     ImGui.CloseCurrentPopup();
                 }
-                
+
                 ImGui.SameLine();
-                
-                if (ImGui.Button("Cancel", new Vector2(120, 0)))
+                if (ImGui.Button("Cancel"))
                 {
                     ImGui.CloseCurrentPopup();
                 }
@@ -515,8 +545,7 @@ public class EngineLauncher : SimpleEditorUiWindow
             ImGui.EndPopup();
         }
     }
-    
-    
+
     private void DrawOpenLoadingPopup()
     {
         if (_openProject)
@@ -527,9 +556,6 @@ public class EngineLauncher : SimpleEditorUiWindow
 
         if (ImGui.BeginPopupModal("Loading, please wait...", ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.AlwaysAutoResize))
         {
-            ImGui.SetWindowPos(new Vector2((ImGui.GetIO().DisplaySize.X - 400) * 0.5f, (ImGui.GetIO().DisplaySize.Y - 300) * 0.5f));
-            ImGui.SetWindowSize(new Vector2(400, 300), ImGuiCond.Appearing);
-            
             if (_selectedProject == null)
             {
                 ImGui.CloseCurrentPopup();
@@ -546,174 +572,6 @@ public class EngineLauncher : SimpleEditorUiWindow
             ImGui.EndPopup();
         }
     }
-    
-    #endregion
 
-    #region NewProject
-    private string _newProjectName = "";
-    private string _newProjectDescription = "";
-    private string _newProjectFolder = "";
-
-    private bool _missingField;
-    private void DrawNewProject()
-    {
-        if (ImGui.BeginChild("New project"))
-        {
-            ImGui.BeginTable("NewProjectTable", 2, ImGuiTableFlags.None);
-            {
-                ImGui.TableSetupColumn("##FirstColumn", ImGuiTableColumnFlags.WidthFixed);
-                ImGui.TableSetupColumn("##SecondColumn", ImGuiTableColumnFlags.WidthStretch);
-
-                ImGui.TableNextRow();
-
-                ImGui.TableSetColumnIndex(0);
-                ImGui.AlignTextToFramePadding();
-
-                ImGui.TextColored(ImAnim.Get(_errorNameAnimInt), "(*) Project Name:");
-
-                ImGui.TableSetColumnIndex(1);
-                ImGui.SetNextItemWidth(-1.0f);
-                ImGui.InputText("##ProjectName", ref _newProjectName, 256);
-
-                ImGui.TableNextRow();
-                ImGui.TableSetColumnIndex(0);
-                ImGui.AlignTextToFramePadding();
-                ImGui.Text("Project Description:");
-                
-                ImGui.TableSetColumnIndex(1);
-                ImGui.SetNextItemWidth(-1.0f);
-                ImGui.InputTextMultiline("##ProjectDescription", ref _newProjectDescription, 256);
-                if (string.IsNullOrEmpty(_newProjectDescription) && !ImGui.IsItemActive())
-                {
-                    var pos = ImGui.GetItemRectMin();
-                    pos.X += ImGui.GetStyle().FramePadding.X;
-                    pos.Y += ImGui.GetStyle().FramePadding.Y;
-
-                    ImGui.GetWindowDrawList().AddText(
-                        pos, 
-                        ImGui.GetColorU32(ImGuiCol.TextDisabled), 
-                        "(Optional)"
-                    );
-                }
-                
-                ImGui.TableNextRow();
-                ImGui.TableSetColumnIndex(0);
-                ImGui.AlignTextToFramePadding();
-                
-                ImGui.TextColored(ImAnim.Get(_errorProjectAnimInt), "(*) Project Folder:");
-                
-                ImGui.TableSetColumnIndex(1);
-                var availWidth = ImGui.GetContentRegionAvail().X;
-                var buttonSize = ImGui.CalcButtonSize("Choose...");
-                var spacing = ImGui.GetStyle().ItemSpacing.X;
-
-                // The minus one here is to align perfectly the button (openFolderDialogButton) with the elements before him (MultiLineTextInput, and InputText)
-                ImGui.SetNextItemWidth(availWidth - buttonSize.X - spacing - 1);
-                ImGui.InputText("##ProjectFolder", ref _newProjectFolder, 256);
-                ImGui.SameLine();
-                ImGui.OpenFolderDialogButton("Choose...", new ImGuiExt.FolderDialogParameters(_game.Window.Handle, folders =>
-                {
-                    if (folders.Length > 0)
-                    {
-                        _newProjectFolder = folders[0];
-                    }
-                })
-                {
-                    DefaultLocation = _newProjectFolder
-                });
-                
-            }
-            ImGui.EndTable();
-            
-            ImGui.Spacing();
-            
-            ImGui.Separator();
-
-            ImGui.TextColored(ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled], "All fields with a '(*)' are REQUIRED fields.");
-            
-            ImGui.Spacing();
-            
-            {
-                var availSize = ImGui.GetContentRegionAvail().X;
-                var buttonSize = ImGui.CalcButtonSize("Create Project");
-                ImGui.SetCursorPosX((availSize - buttonSize.X) * 0.5f);
-                
-                if (ImGui.Button("Create project"))
-                {
-                    _missingField = false;
-                    
-                    if (string.IsNullOrEmpty(_newProjectName))
-                    {
-                        if(ImAnim.IsReverse(_errorNameAnimInt))
-                        {
-                            ImAnim.Reverse(_errorNameAnimInt);
-                        }
-                        ImAnim.Start(_errorNameAnimInt);
-                        
-                        _missingField = true;
-                    }
-                    else
-                    {
-                        if(ImAnim.GetTimeElapsed(_errorNameAnimInt) > 0)
-                        {
-                            if(!ImAnim.IsReverse(_errorNameAnimInt))
-                            {
-                                ImAnim.Reverse(_errorNameAnimInt);
-                            }
-                            ImAnim.Start(_errorNameAnimInt);
-                        }
-                    }
-
-                    if (string.IsNullOrEmpty(_newProjectFolder))
-                    {
-                        if(ImAnim.IsReverse(_errorProjectAnimInt))
-                        {
-                            ImAnim.Reverse(_errorProjectAnimInt);
-                        }
-                        ImAnim.Start(_errorProjectAnimInt);
-                        
-                        _missingField = true;
-                    }
-                    else
-                    {
-                        if(ImAnim.GetTimeElapsed(_errorProjectAnimInt) > 0)
-                        {
-                            if(!ImAnim.IsReverse(_errorProjectAnimInt))
-                            {
-                                ImAnim.Reverse(_errorProjectAnimInt);
-                            }
-                            ImAnim.Start(_errorProjectAnimInt);
-                        }
-                    }
-
-                    if (Directory.GetFiles(_newProjectFolder).Length > 0 ||
-                        Directory.GetDirectories(_newProjectFolder).Length > 0)
-                    {
-                        ImNotify.Show("Directory not empty", "The selected project folder is not empty. Please select an empty folder.", NotifyType.Error);
-                        _missingField = true;
-                        if(ImAnim.IsReverse(_errorProjectAnimInt))
-                        {
-                            ImAnim.Reverse(_errorProjectAnimInt);
-                        }
-                        ImAnim.Start(_errorProjectAnimInt);
-                        
-                        _missingField = true;
-                    }
-
-                    if (!_missingField)
-                    {
-                        CreateProject();
-                    }
-                }
-            }
-        }
-        ImGui.EndChild();        
-    }
-
-    private void CreateProject()
-    {
-        _projectsManager.CreateProject(_newProjectName, _newProjectFolder, _newProjectDescription);
-        ImNotify.Show("Project Created", $"The project '{_newProjectName}' has been created successfully.", NotifyType.Success);
-    }
     #endregion
 }

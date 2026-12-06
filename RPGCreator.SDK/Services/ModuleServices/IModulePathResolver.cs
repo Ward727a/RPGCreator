@@ -20,7 +20,7 @@
 
 using RPGCreator.Shared.Types;
 
-namespace RPGCreator.SDK.Services.EngineService;
+namespace RPGCreator.SDK.Services.ModuleServices;
 
 public interface IModulePathResolver : IService
 {

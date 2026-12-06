@@ -57,4 +57,18 @@ public class ActorColliderFeatureDrawer : IActorFeatureDrawer<ActorColliderFeatu
 
         return changed;
     }
+    
+    public bool DrawViewport(ActorColliderFeatureData feature, IActorViewportContext viewport)
+    {
+        var rect = new Microsoft.Xna.Framework.Rectangle(feature.OffsetX, feature.OffsetY, feature.Width, feature.Height);
+        if (viewport.DrawInteractiveBox(0, ref rect, new System.Numerics.Vector4(0.95f, 0.22f, 0.22f, 1.0f), "Collider"))
+        {
+            feature.OffsetX = rect.X;
+            feature.OffsetY = rect.Y;
+            feature.Width = rect.Width;
+            feature.Height = rect.Height;
+            return true;
+        }
+        return false;
+    }
 }

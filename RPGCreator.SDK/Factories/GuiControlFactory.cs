@@ -19,6 +19,7 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using Microsoft.Extensions.DependencyInjection;
+using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.GameUI.Controls;
 using RPGCreator.Shared.Attributes;
@@ -27,7 +28,7 @@ using RPGCreator.Shared.Types;
 namespace RPGCreator.SDK.Factories;
 
 [EngineService(typeof(IGuiControlFactory))]
-public class GuiControlFactory(IServiceProvider provider) : IGuiControlFactory
+public class GuiControlFactory(IServiceProvider provider, ITypesRegistry typesRegistry) : IGuiControlFactory
 {
     public Result<BaseControl> CreateControl(Type controlType, params object[] parameters)
     {
@@ -46,6 +47,20 @@ public class GuiControlFactory(IServiceProvider provider) : IGuiControlFactory
 
         Logger.Error(new ArgumentException($"Type {controlType.Name} can't be assigned to type BaseControl."), $"Error while trying to create control of type {controlType.Name}!");
         return Result<BaseControl>.Fail($"Type {controlType.Name} can't be assigned to type BaseControl.");
+    }
+
+    public Result<BaseControl> CreateControl(URN controlTypeUrn)
+    {
+        var controlTypeResult = typesRegistry.GetType(controlTypeUrn);
+        if (controlTypeResult.IsFailure)
+        {
+            Logger.Error(new ArgumentException($"Type {controlTypeUrn} can't be assigned to type BaseControl."), $"Error while trying to create control of type {controlTypeUrn}!");
+            return Result<BaseControl>.Fail($"Type {controlTypeUrn} can't be assigned to type BaseControl.");
+        }
+        
+        var controlType = controlTypeResult.Value;
+
+        return CreateControl(controlType);
     }
 
     public Result<BaseControl> CreateControl(Type controlType)

@@ -20,13 +20,12 @@
 
 
 using System.Text.Json.Serialization;
-using RPGCreator.SDK.Common.Attributes;
-using RPGCreator.SDK.Graph;
+using RPGCreator.SDK.Blueprints;
 using RPGCreator.SDK.Registry;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
 
-namespace RPGCreator.SDK.Assets.Definitions.Blueprints;
+namespace RPGCreator.SDK.AssetsPre.Blueprints;
 
 
 [EngineClass("rpgc", "scripts", "blueprints", "blueprint_def", DisplayName = "Blueprint Definition")]

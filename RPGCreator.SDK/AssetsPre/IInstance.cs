@@ -20,7 +20,7 @@
 
 using RPGCreator.SDK.Types.Internals;
 
-namespace RPGCreator.SDK.Assets;
+namespace RPGCreator.SDK.AssetsPre;
 
 public interface IInstance<out TDefinition> : IEngineObject 
     where TDefinition : class, IEngineClass

@@ -19,10 +19,8 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Numerics;
-using RPGCreator.SDK.Common.Attributes;
 using RPGCreator.SDK.GameUI.Enums;
 using RPGCreator.SDK.GameUI.Visual;
-using RPGCreator.SDK.Inputs;
 using RPGCreator.SDK.Services.EngineService;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
@@ -33,7 +31,7 @@ namespace RPGCreator.SDK.GameUI.Controls;
 /// This is a test control.<br/>
 /// This should NEVER be used in production code and is only meant for testing purposes. It may be removed without warning at any time.
 /// </summary>
-[EngineClass("rpgc", "game_ui", "controls", "debug", "test_panel_control")]
+[TypeDiscriminator("rpgc", "gameUi_control", "test_control")]
 public partial class TestControl : BaseControl
 {
     public override string DisplayControlName { get; set; } = "Test Control";

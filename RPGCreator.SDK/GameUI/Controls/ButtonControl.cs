@@ -19,7 +19,6 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Numerics;
-using RPGCreator.SDK.Common.Attributes;
 using RPGCreator.SDK.GameUI.Enums;
 using RPGCreator.SDK.GameUI.Visual;
 using RPGCreator.SDK.Services.RuntimeService;
@@ -28,7 +27,7 @@ using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Controls;
 
-[EngineClass("rpgc", "game_ui", "controls", "inputs", "button_control")]
+[TypeDiscriminator("rpgc", "gameUi_control", "button_control")]
 public partial class ButtonControl : BaseControl
 {
     private TextControl _textControl;
@@ -41,6 +40,9 @@ public partial class ButtonControl : BaseControl
     public EditableControlPropertyDescriptor<float> BorderThicknessProperty { get; private set; }
     public EditableControlPropertyDescriptor<Color> BorderColorProperty { get; private set; }
     public EditableControlPropertyDescriptor<Color> BackgroundColorProperty { get; private set; }
+    public EditableControlPropertyDescriptor<Color> HoverColorProperty { get; private set; }
+    public EditableControlPropertyDescriptor<Color> PressedColorProperty { get; private set; }
+
     
     public override BaseControl Create()
     {
@@ -54,7 +56,8 @@ public partial class ButtonControl : BaseControl
         Visual.Height = 50;
         _textControl = new TextControl(fontService)
         {
-            IsInternal = false,
+            IsInternal = true,
+            IsHitTestVisible = false,
             Text = "Button"
         };
         _textControl.GetExposedProperties();
@@ -81,6 +84,14 @@ public partial class ButtonControl : BaseControl
             "The color of the button's border.", c => ((ButtonVisual)Visual).BorderColor = c));
         BackgroundColorProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<Color>("Background color", () => ((ButtonVisual)Visual).BackgroundColor, "Appearance".ToPipedPath(),
             "The color of the button's background.", c => ((ButtonVisual)Visual).BackgroundColor = c));
+        HoverColorProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<Color>(
+            "Hover color", () => ((ButtonVisual)Visual).HoverBackgroundColor, "Appearance".ToPipedPath(),
+            "The background color when hovered.", c => ((ButtonVisual)Visual).HoverBackgroundColor = c));
+
+        PressedColorProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<Color>(
+            "Pressed color", () => ((ButtonVisual)Visual).PressedBackgroundColor, "Appearance".ToPipedPath(),
+            "The background color when pressed.", c => ((ButtonVisual)Visual).PressedBackgroundColor = c));
+
         RegisterPropertyDescriptor(_textControl.TextProperty);
         RegisterPropertyDescriptor(_textControl.TextColorProperty);
     }
@@ -92,6 +103,12 @@ public partial class ButtonControl : BaseControl
 
     public override void SyncVisual()
     {
-        
+        var btnVisual = (ButtonVisual)Visual;
+        if (_isPressed)
+            btnVisual.CurrentRenderedColor = btnVisual.PressedBackgroundColor;
+        else if (_isMouseOver)
+            btnVisual.CurrentRenderedColor = btnVisual.HoverBackgroundColor;
+        else
+            btnVisual.CurrentRenderedColor = btnVisual.BackgroundColor;
     }
 }

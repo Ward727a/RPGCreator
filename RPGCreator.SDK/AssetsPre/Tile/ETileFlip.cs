@@ -18,7 +18,7 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-namespace RPGCreator.SDK.Assets.Tile;
+namespace RPGCreator.SDK.AssetsPre.Tile;
 
 [Flags]
 public enum ETileFlip : byte

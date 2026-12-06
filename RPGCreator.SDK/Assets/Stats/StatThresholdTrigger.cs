@@ -18,8 +18,6 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Common.Attributes;
-
 namespace RPGCreator.SDK.Assets.Stats;
 
 public enum StatThresholdTrigger : byte

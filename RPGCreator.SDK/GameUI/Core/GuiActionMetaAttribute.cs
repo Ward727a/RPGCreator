@@ -18,10 +18,12 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
+using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Core;
 
+[EngineAttr]
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public class GuiActionMetaAttribute(string urn, string displayName, string description = "", string icon = "", params Type[] supportedContexts)
     : Attribute

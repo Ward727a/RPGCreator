@@ -21,8 +21,7 @@
 using System.Buffers;
 using System.Linq.Expressions;
 using System.Reflection;
-using RPGCreator.SDK.Assets;
-using RPGCreator.SDK.Common.Attributes;
+using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Debug;
 using RPGCreator.SDK.Common.Exceptions;
 using RPGCreator.SDK.Common.Logging;

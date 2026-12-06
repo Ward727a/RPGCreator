@@ -15,12 +15,10 @@
     <ApplicationIcon>Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <None Remove="GameUI\**" />
     <None Remove="Factory\**" />
     <None Remove="Viewport\**" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Remove="GameUI\**" />
     <EmbeddedResource Remove="Factory\**" />
     <EmbeddedResource Remove="Viewport\**" />
   </ItemGroup>
@@ -39,7 +37,6 @@
     <Compile Remove="EditorGame.cs" />
     <Compile Remove="Viewport\UiViewport.cs" />
     <Compile Remove="RenderCore.cs" />
-    <Compile Remove="GameUI\**" />
     <Compile Remove="Factory\**" />
     <Compile Remove="Viewport\**" />
     <Compile Remove="Services\CameraService.cs" />
@@ -91,5 +88,9 @@
     <Content Include="Content\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <Folder Include="Blueprints\" />
   </ItemGroup>
 </Project>

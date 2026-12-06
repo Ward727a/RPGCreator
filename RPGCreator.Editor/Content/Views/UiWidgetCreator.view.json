@@ -1,0 +1,5 @@
+﻿{
+  "ViewId": "rpgc://views/asset_creator/ui_widget_creator",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsCreator.UiWidgetCreator",
+  "Name": "UI Widget Creator"
+}

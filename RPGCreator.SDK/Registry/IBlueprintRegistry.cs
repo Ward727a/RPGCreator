@@ -18,9 +18,9 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Assets.Definitions.Blueprints;
-using RPGCreator.SDK.Graph;
+using RPGCreator.SDK.Blueprints;
 using RPGCreator.Shared.Types;
+using BlueprintData = RPGCreator.SDK.AssetsPre.Blueprints.BlueprintData;
 
 namespace RPGCreator.SDK.Registry;
 
@@ -125,4 +125,8 @@ public interface IBlueprintRegistry : IService
     /// Return a <see cref="Result{T}"/> object containing the content of the [blueprint.Id].cs file if successful; otherwise, an error result.
     /// </returns>
     Result<string> BuildBlueprint(BlueprintData blueprintData, string? toFolder = null, bool forceBuild = false);
+    
+    Result CompileProjectBlueprints();
+    Result LoadCompiledBlueprints();
+    Result ExecuteBlueprint(Ulid id, ICompiledBpContext context);
 }

@@ -126,6 +126,8 @@ public interface ISceneSimulation
     
     public World CreateWorld(ISceneRender sceneRender);
     public void AttachWorldComponent<T>(T component = default) where T : struct;
+    public T GetWorldComponent<T>() where T : struct;
+    public bool HasWorldComponent<T>() where T : struct;
     void DestroyWorld();
 
     void Update(double deltaTime);

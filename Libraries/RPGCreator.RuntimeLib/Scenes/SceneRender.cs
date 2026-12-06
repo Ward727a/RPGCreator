@@ -95,8 +95,8 @@ public class SceneRender : ISceneRender
 
         _spriteBatch.Begin(
             sortMode: SpriteSortMode.Deferred,
-            blendState: null,
-            samplerState: null,
+            blendState: BlendState.AlphaBlend,
+            samplerState: SamplerState.PointClamp,
             depthStencilState: null,
             rasterizerState: null,
             effect: null,

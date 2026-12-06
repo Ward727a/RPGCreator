@@ -1,0 +1,25 @@
+﻿{
+  "ViewId": "rpgc://views/settings/project_info",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.Settings.ProjectInfoSettings",
+  "Name": "Project Info Setting",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/project_settings",
+      "TargetBindId": "SettingSection",
+      "Data": {
+        "UniqueName": "project_setting",
+        "DisplayName": "Project Settings"
+      }
+    },
+    {
+      "TargetViewId": "rpgc://views/project_settings",
+      "TargetBindId": "SettingSection",
+      "Data": {
+        "UniqueName": "project_setting_info",
+        "DisplayName": "Project Info",
+        "ParentUniqueName": "project_setting",
+        "WantedPosition": 1
+      }
+    }
+  ]
+}

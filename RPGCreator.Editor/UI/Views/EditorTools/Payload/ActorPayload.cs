@@ -48,6 +48,16 @@ public class ActorPayload(
             return;
 
         Controller.LoadActorsIfNeeded();
+        
+        if (ImGui.Button("Open NPC AI & Patrol Designer", new Vector2(-1, 28)))
+        {
+            GlobalRouter.ActivateView("rpgc://views/npc_ai_editor").OnSuccess(view =>
+            {
+                if(view is IEditorUiWindow window)
+                    EditorWindowManager.Open(window, MainEditorUiWindow.WindowGroup);
+            });
+        }
+        ImGui.Separator();
 
         var currentDir = Controller.State.FacingDirection;
         if (ImGui.BeginCombo("Facing", currentDir.ToString()))

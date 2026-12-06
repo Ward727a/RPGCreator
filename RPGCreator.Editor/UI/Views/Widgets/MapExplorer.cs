@@ -23,9 +23,11 @@ using System;
 using System.Numerics;
 using Fluxor;
 using Hexa.NET.ImGui;
+using RPGCreator.Editor.ImGuiLib;
 using RPGCreator.Editor.UI.Controllers.Widgets;
 using RPGCreator.SDK.Modules.Editor.Ui;
 using RPGCreator.SDK.Scenes;
+using ImGuiExt = RPGCreator.Editor.ImGuiLib.ImGuiExt;
 
 namespace RPGCreator.Editor.UI.Views.Widgets;
 
@@ -57,12 +59,42 @@ public class MapExplorer(
                 }
             }
             
+            ImGui.BeginDisabled(sceneState.Value.CurrentMapId == Ulid.Empty);
             ImGui.SameLine();
             if (ImGui.Button("Save Map"))
             {
                 sceneManager.SaveSceneAsync();
                 dispatcher.Dispatch(new SceneStateActions.MapSaved());
             }
+            ImGui.SameLine();
+            
+            if (ImGui.Button("Delete Map", ImGuiExt.ButtonType.Error))
+            {
+                var mapToDeleteId = sceneState.Value.CurrentMapId;
+                Controller.GetMapDefinition(mapToDeleteId).OnSuccess(mapDef =>
+                {
+                    ImModal.Show("Delete Map?", () =>
+                    {
+                        ImGui.Text($"Are you sure you want to permanently delete the map '{mapDef.Name}'?");
+                        ImGui.TextDisabled("This action cannot be undone!");
+                        ImGui.Separator();
+
+                        if (ImGui.Button("Yes, delete it", ImGuiExt.ButtonType.Error))
+                        {
+                            sceneManager.UnloadScene();
+                            Controller.DeleteMap(mapToDeleteId);
+                            ImModal.CloseCurrent();
+                        }
+
+                        ImGui.SameLine();
+                        if (ImGui.Button("Cancel"))
+                        {
+                            ImModal.CloseCurrent();
+                        }
+                    });
+                });
+            }
+            ImGui.EndDisabled();
 
             ImGui.Separator();
 

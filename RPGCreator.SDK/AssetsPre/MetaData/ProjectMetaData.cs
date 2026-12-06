@@ -19,10 +19,9 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Text.Json.Serialization;
-using RPGCreator.SDK.Common.Attributes;
 using RPGCreator.Shared.Attributes;
 
-namespace RPGCreator.SDK.Assets.MetaData;
+namespace RPGCreator.SDK.AssetsPre.MetaData;
 
 [EngineClass("rpgc", "metadata", "project", DisplayName = "Project Metadata")]
 public partial class ProjectMetaData
@@ -42,6 +41,9 @@ public partial class ProjectMetaData
     public List<string> Authors { get; set; } = [];
     public List<string> Modules { get; set; } = [];
     public Ulid MainMapId { get; set; } = Ulid.Empty;
+    public Ulid MainMenuWidgetId { get; set; } = Ulid.Empty;
+    public Ulid DefaultHudWidgetId { get; set; } = Ulid.Empty;
+    public Ulid PauseMenuWidgetId { get; set; } = Ulid.Empty;
 
     public ProjectMetaData()
     {

@@ -32,6 +32,6 @@ public class TextVisual : BaseVisual
     protected override void DrawVisualAt(IUiRendererContext context, Vector2 drawPosition, Vector2 drawSize, out bool handledChildren)
     {
         handledChildren = false;
-        context.DrawText(text: _textControl.Text, drawPosition + TextOffset, _textControl.TextColor, font: _textControl.Font);
+        context.DrawText(text: _textControl.DisplayText, drawPosition + TextOffset, _textControl.TextColor, font: _textControl.Font);
     }
 }

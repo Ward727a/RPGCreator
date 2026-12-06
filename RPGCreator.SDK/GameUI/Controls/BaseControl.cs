@@ -19,6 +19,7 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Numerics;
+using Arch.Core;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.GameUI.Enums;
 using RPGCreator.SDK.GameUI.Events.Contexts;
@@ -35,15 +36,24 @@ public abstract class BaseControl
     public bool IsPropertiesInitialized { get; private set; } = false;
     public bool IsEventsInitialized { get; private set; } = false;
 
+    public UiWidgetInstance? WidgetInstance
+    {
+        get => field ?? Parent?.WidgetInstance;
+        set;
+    }
+
     public event Action? PropertyDescriptorsExposed;
     public event Action<ControlPropertyDescriptor>? PropertyDescriptorAdded;
     public event Action<ControlPropertyDescriptor>? PropertyDescriptorRemoved;
+    
 
     private Dictionary<(PipedPath category, string name), ControlEventDescriptor> _eventDescriptorsCache = new();
     private readonly List<ControlEventDescriptor> _eventDescriptors = new();
 
     public void EmitEvent(PipedPath category, string name, GuiEventContext context)
     {
+        Logger.Debug("Emitting event '{0}' in category '{1}' with context of type '{2}' for GUI {3}", name, category,
+            context.GetType().Name, NameProperty.Get() ?? "NULL");
         if (!_eventDescriptorsCache.TryGetValue((category, name), out var descriptor))
         {
             throw new ArgumentException($"No event descriptor with name '{name}' is registered in '{category}'.");
@@ -58,6 +68,14 @@ public abstract class BaseControl
                 else
                     Logger.Error($"The action '{action.Name}' associated with event '{descriptor.Name}' in category '{descriptor.Category}' could not be executed because the context did not match the action's requirements.");
             }
+            else
+            {
+                Logger.Error($"The event '{descriptor.Name}' in category '{descriptor.Category}' could not be executed because the action is null.");
+            }
+        }
+        else
+        {
+            Logger.Error($"The event '{descriptor.Name}' in category '{descriptor.Category}' could not be executed because the context is not of the correct type.");
         }
     }
     
@@ -65,7 +83,6 @@ public abstract class BaseControl
     {
         if (_eventDescriptorsCache.ContainsKey((descriptor.Category, descriptor.Name)))
         {
-            
             if (overrideIfExists)
             {
                 _eventDescriptors.Remove(_eventDescriptorsCache[(descriptor.Category, descriptor.Name)]);
@@ -94,6 +111,8 @@ public abstract class BaseControl
     #region Exposed Events
 
     public ControlEventDescriptor<GuiClickEventContext> ClickedGuiEvent;
+    public ControlEventDescriptor<GuiEventContext> MouseEnterGuiEvent;
+    public ControlEventDescriptor<GuiEventContext> MouseLeaveGuiEvent;
     
     #endregion
     
@@ -264,8 +283,10 @@ public abstract class BaseControl
         if (IsEventsInitialized)
             return;
         IsEventsInitialized = true;
-        
+
         ClickedGuiEvent = RegisterEventDescriptor(new ControlEventDescriptor<GuiClickEventContext>("OnClicked", "Mouse".ToPipedPath(), "Triggered when the control is clicked with a mouse button."));
+        MouseEnterGuiEvent = RegisterEventDescriptor(new ControlEventDescriptor<GuiEventContext>("OnMouseEnter", "Mouse".ToPipedPath(), "Triggered when the mouse cursor enters the control."));
+        MouseLeaveGuiEvent = RegisterEventDescriptor(new ControlEventDescriptor<GuiEventContext>("OnMouseLeave", "Mouse".ToPipedPath(), "Triggered when the mouse cursor leaves the control."));
     }
 
     public ControlPropertyDescriptor GetExposedProperty(PipedPath path, string name)
@@ -419,7 +440,7 @@ public abstract class BaseControl
     /// </summary>
     public abstract void SyncVisual();
 
-    public virtual void UpdateControl(Rect parentBounds, Rect screenBounds)
+    public virtual void UpdateControl(double elapsedTime, Rect parentBounds, Rect screenBounds)
     {
         OnUpdate();
 
@@ -430,7 +451,7 @@ public abstract class BaseControl
         Rect childrenArea = new Rect(0, 0, Visual.LocalBounds.Width, Visual.LocalBounds.Height);
         foreach (var child in _children)
         {
-            child.UpdateControl(childrenArea, screenBounds);
+            child.UpdateControl(elapsedTime, childrenArea, screenBounds);
         }
     }
 
@@ -680,7 +701,20 @@ public abstract class BaseControl
 
     protected virtual void OnMouseClick(MouseButton button)
     {
-        EmitEvent("Mouse".ToPipedPath(), "Click", new GuiClickEventContext(this, button));
+        MakeExposedEvents();
+        EmitEvent("Mouse".ToPipedPath(), "OnClicked", new GuiClickEventContext(this, button));
+    }
+
+    protected virtual void OnMouseEnter()
+    {
+        MakeExposedEvents();
+        EmitEvent("Mouse".ToPipedPath(), "OnMouseEnter", new GuiEventContext(this));
+    }
+
+    protected virtual void OnMouseLeave()
+    {
+        MakeExposedEvents();
+        EmitEvent("Mouse".ToPipedPath(), "OnMouseLeave", new GuiEventContext(this));
     }
 
     protected virtual void OnMouseDoubleClick(MouseButton button)
@@ -692,14 +726,6 @@ public abstract class BaseControl
     }
 
     protected virtual void OnMouseUp(MouseButton button)
-    {
-    }
-
-    protected virtual void OnMouseEnter()
-    {
-    }
-
-    protected virtual void OnMouseLeave()
     {
     }
 

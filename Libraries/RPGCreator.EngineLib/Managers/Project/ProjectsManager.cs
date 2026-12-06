@@ -27,9 +27,7 @@ using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Diagnostics;
 using Fluxor;
 using Microsoft.Extensions.DependencyInjection;
-using RPGCreator.SDK.Assets.MetaData;
 using RPGCreator.SDK.IO.Workspace;
-using RPGCreator.SDK.Mediator.Messages;
 using RPGCreator.SDK.Projects;
 using RPGCreator.SDK.Resources;
 using RPGCreator.SDK.Serializer;
@@ -40,6 +38,7 @@ using RPGCreator.SDK.States;
 using RPGCreator.SDK.States.Actions;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Enums;
+using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.EngineLib.Managers.Project
 {
@@ -54,12 +53,13 @@ namespace RPGCreator.EngineLib.Managers.Project
         private readonly IAssetManager _assetsManager;
         private readonly IResourceManager _resourceManager;
         private readonly IMaterialRegistry _materialRegistry;
+        private readonly IEngineConfig _engineConfig;
 
         public event Action<IBaseProject>? OnProjectOpened;
 
         public ProjectsManager(IDispatcher dispatcher, IState<ProjectState> projectState,
             IProjectRegistryManager projectRegistry, ISerializerService serializer, IAssetManager assetsManager, IResourceManager resourceManager,
-            IMaterialRegistry materialRegistry)
+            IMaterialRegistry materialRegistry, IEngineConfig engineConfig)
         {
             _dispatcher = dispatcher;
             _projectState = projectState;
@@ -68,8 +68,10 @@ namespace RPGCreator.EngineLib.Managers.Project
             _assetsManager = assetsManager;
             _resourceManager = resourceManager;
             _materialRegistry = materialRegistry;
+            _engineConfig = engineConfig;
 
             _projectRegistry.LoadAsync();
+            _engineConfig.LoadGlobalAsync();
         }
 
         public IBaseProject CreateProject(string projectName, string projectPath, string description = "")
@@ -144,6 +146,7 @@ namespace RPGCreator.EngineLib.Managers.Project
             _resourceManager.LoadAllResourcesFromDisk();
             _assetsManager.RefreshAssets();
             _materialRegistry.Load();
+            _engineConfig.LoadProjectAsync(project.MetaData.Directory);
         }
 
         public void CloseCurrentProject()

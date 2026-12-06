@@ -19,9 +19,9 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 
-using SDL3;
 using System.Runtime.InteropServices;
 using RPGCreator.SDK.Resources;
+using SDL3;
 
 namespace RPGCreator.SDK.SDLHelper
 {

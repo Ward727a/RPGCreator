@@ -18,7 +18,6 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Assets;
 using RPGCreator.SDK.AssetsPre;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Interfaces;

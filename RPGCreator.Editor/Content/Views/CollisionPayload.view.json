@@ -1,0 +1,14 @@
+﻿{
+  "ViewId": "rpgc://views/collision_payload",
+  "TargetClass": "RPGCreator.Editor.UI.Views.EditorTools.Payload.CollisionPayload",
+  "Name": "Collision Payload",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/payload_tool",
+      "TargetBindId": "tileset_type_payload",
+      "Data": {
+        "tileset_type": "rpgc://layer_type/collision_layer"
+      }
+    }
+  ]
+}

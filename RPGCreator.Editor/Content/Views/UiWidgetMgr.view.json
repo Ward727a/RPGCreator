@@ -1,0 +1,15 @@
+﻿{
+  "ViewId": "rpgc://views/asset_manager/ui_widgets",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsManager.UiWidgetMgr",
+  "Name": "UI & Menus",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/asset_manager",
+      "TargetBindId": "Menu",
+      "Data": {
+        "MenuName": "UI & Menus",
+        "MenuDescription": "Manager of HUD overlays, menus, and UI components."
+      }
+    }
+  ]
+}

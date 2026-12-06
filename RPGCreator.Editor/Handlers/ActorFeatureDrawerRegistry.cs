@@ -148,4 +148,15 @@ public class ActorFeatureDrawerRegistry(IServiceProvider serviceProvider) : IAct
 
         return changed;
     }
+    
+    public bool DrawFeatureViewport(IActorFeatureData feature, IActorViewportContext viewport)
+    {
+        var featureType = feature.GetType();
+        if (_drawers.TryGetValue(featureType, out var drawer))
+        {
+            return drawer.DrawViewport(feature, viewport);
+        }
+
+        return false;
+    }
 }

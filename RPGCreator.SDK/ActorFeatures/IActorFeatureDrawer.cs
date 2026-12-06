@@ -29,24 +29,21 @@ public interface IActorFeatureDrawer
     /// Returns true if any property of the feature was modified (to mark the editor as dirty).
     /// </summary>
     bool Draw(IActorFeatureData feature);
+
+    /// <summary>
+    /// Optional: Draws 2D preview for the feature inside the CharacterEditor's central 2D Viewport.
+    /// Returns true if any property of the feature was modified via mouse interaction in the viewport.
+    /// </summary>
+    bool DrawViewport(IActorFeatureData feature, IActorViewportContext viewport) => false;
 }
 
 public interface IActorFeatureDrawer<in TFeature> : IActorFeatureDrawer
     where TFeature : class, IActorFeatureData
 {
     bool Draw(TFeature feature);
+    bool DrawViewport(TFeature feature, IActorViewportContext viewport) => false;
 
     bool IActorFeatureDrawer.Draw(IActorFeatureData feature) => Draw((TFeature)feature);
-}
-
-public interface IActorFeatureDrawerRegistry
-{
-    void RegisterDrawer(Type featureType, Type drawerType);
-    void UnregisterDrawer(Type featureType);
-
-    /// <summary>
-    /// Draws the feature using its registered custom drawer, or falls back to the generic reflection drawer if none is registered.
-    /// Returns true if any value was modified.
-    /// </summary>
-    bool DrawFeature(IActorFeatureData feature);
+    bool IActorFeatureDrawer.DrawViewport(IActorFeatureData feature, IActorViewportContext viewport)
+        => DrawViewport((TFeature)feature, viewport);
 }

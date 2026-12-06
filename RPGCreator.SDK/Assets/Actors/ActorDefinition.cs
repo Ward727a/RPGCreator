@@ -61,6 +61,12 @@ public class ActorDefinition : IAssetDto
     /// (e.g. StatsFeature, FactionFeature, MovementFeature, PlayerControllerFeature, ChestFeature).
     /// </summary>
     public List<IActorFeatureData> Features { get; set; } = [];
+    
+    /// <summary>
+    /// Visual pixel offset of the sprite relative to the actor's (0,0) logical map tile origin.
+    /// Allows centering tall or oversized sprites (e.g. 48x64) cleanly over a 32x32 patrol tile.
+    /// </summary>
+    public Microsoft.Xna.Framework.Point SpriteOffset { get; set; } = Microsoft.Xna.Framework.Point.Zero;
 
     /// <summary>
     /// Attempts to retrieve a feature of type <typeparamref name="T"/> attached to this actor.

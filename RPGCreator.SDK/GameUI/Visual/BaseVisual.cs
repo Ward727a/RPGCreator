@@ -555,8 +555,10 @@ public abstract class BaseVisual
 
         var pixelWidth = CalculatePixelWidth(parentBounds, screenBounds);
         var pixelHeight = CalculatePixelHeight(parentBounds, screenBounds);
-        var pixelX = CalculatePixelX(parentBounds.Width);
-        var pixelY = CalculatePixelY(parentBounds.Height);
+        var rootOffsetX = Parent == null ? parentBounds.X : 0;
+        var rootOffsetY = Parent == null ? parentBounds.Y : 0;
+        var pixelX = CalculatePixelX(parentBounds.Width) + rootOffsetX;
+        var pixelY = CalculatePixelY(parentBounds.Height) + rootOffsetY;
 
         LocalBounds = new Rect(pixelX, pixelY, pixelWidth, pixelHeight);
     }

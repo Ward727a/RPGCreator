@@ -575,7 +575,11 @@ public class ImGuiRenderer
                     
                     Logger.Error($"Could not find a texture with id '{texId}', please check your bindings!");
                 }
-
+                
+                _graphicsDevice.SamplerStates[0] = textureInfo.Texture.Name == "FontTexture"
+                    ? SamplerState.LinearClamp
+                    : SamplerState.PointClamp;
+                
                 _graphicsDevice.ScissorRectangle = new Rectangle(
                     (int)drawCmd->ClipRect.X,
                     (int)drawCmd->ClipRect.Y,

@@ -1,0 +1,5 @@
+﻿{
+  "ViewId": "rpgc://views/blueprint_editor",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsEditor.BlueprintEditor",
+  "Name": "Blueprint Editor"
+}

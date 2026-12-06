@@ -19,6 +19,7 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using Arch.Core;
+using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.SDK.Assets.Actors;
 using RPGCreator.Shared.Attributes;
 
@@ -32,7 +33,7 @@ public class ActorPlayerControllerFeatureFata : IActorFeatureData
 
     public void ApplyToEntity(World world, Entity entity)
     {
-        world.Add(entity, new ActorPlayerControllerFeatureFata()
+        world.Add(entity, new PlayerControlledFlag()
         {
             PlayerIndex = this.PlayerIndex
         });

@@ -19,11 +19,11 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Numerics;
-using RPGCreator.SDK.Graph.LOGIC;
+using RPGCreator.SDK.Blueprints.Logics;
 using RPGCreator.SDK.Modules.Definition;
 using RPGCreator.Shared.Types;
 
-namespace RPGCreator.SDK.Assets.Definitions.Blueprints;
+namespace RPGCreator.SDK.AssetsPre.Blueprints;
 
 public class NodeData
 {

@@ -19,7 +19,6 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Collections.Concurrent;
-using System.Numerics;
 using System.Text.Json;
 using MediatR;
 using Microsoft.Xna.Framework;
@@ -53,6 +52,7 @@ public class ResourceManager : IResourceManager, IDisposable
         _typesRegistry = typesRegistry;
     }
 
+    
     public Result<ReadOnlyMemory<byte>> GetResource(string resourceLocalPath)
     {
         var localPath = Path.Combine(RpgEnv.PathFormat.GetResourcesPath().Value, resourceLocalPath);
@@ -149,6 +149,28 @@ public class ResourceManager : IResourceManager, IDisposable
     public bool HasResource(Ulid resourceId)
     {
         return _resourceCache.ContainsKey(resourceId);
+    }
+    
+    public Result SaveSystemResource(string resourceLocalPath, ReadOnlySpan<byte> data)
+    {
+        var resourcesPathResult = RpgEnv.PathFormat.GetResourcesPath();
+        if (resourcesPathResult.IsFailure)
+            return Result.Fail(resourcesPathResult.Error);
+
+        var fullPath = Path.Combine(resourcesPathResult.Value, resourceLocalPath);
+        var dir = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            Directory.CreateDirectory(dir);
+
+        try
+        {
+            File.WriteAllBytes(fullPath, data);
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail($"Failed to save system resource '{resourceLocalPath}': {ex.Message}");
+        }
     }
 
     /// <summary>

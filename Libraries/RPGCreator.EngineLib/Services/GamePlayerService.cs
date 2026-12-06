@@ -22,6 +22,7 @@ using System.Diagnostics;
 using Fluxor;
 using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.SDK.Common.Logging;
+using RPGCreator.SDK.Registry;
 using RPGCreator.SDK.Scenes;
 using RPGCreator.SDK.Services.EngineService;
 using RPGCreator.SDK.States;
@@ -77,6 +78,7 @@ public class GamePlayerService : IGamePlayerService
     private readonly IState<GamePlayerState> _gamePlayerState;
     private readonly IState<ProjectState> _projectState;
     private readonly IState<SceneState> _sceneState;
+    private readonly IBlueprintRegistry _blueprintRegistry;
     private const string PathToDebugExecutable = "./Assets/GamePlayer/Debug/net10.0/RPGCreator.Player.exe";
     private const string PathToReleaseExecutable = "./Assets/GamePlayer/Release/net10.0/RPGCreator.Player.exe";
 
@@ -84,12 +86,14 @@ public class GamePlayerService : IGamePlayerService
         IState<GamePlayerState> gamePlayerState,
         IState<ProjectState> projectState,
         IState<SceneState> sceneState,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        IBlueprintRegistry blueprintRegistry)
     {
         Dispatcher = dispatcher;
         _gamePlayerState = gamePlayerState;
         _projectState = projectState;
         _sceneState = sceneState;
+        _blueprintRegistry = blueprintRegistry;
     }
     
     public void CheckForExecutablePath(out bool hasDebug, out bool hasRelease)
@@ -98,7 +102,7 @@ public class GamePlayerService : IGamePlayerService
         hasRelease = File.Exists(PathToReleaseExecutable);
     }
 
-    public void StartDebugGame()
+    public void StartDebugGame(Ulid mapId)
     {
         CheckForExecutablePath(out var hasDebug, out _);
         if (!hasDebug)
@@ -110,8 +114,10 @@ public class GamePlayerService : IGamePlayerService
         var options = new GameStartOptions(_projectState)
         {
             IsDebug = true,
-            MapId = _sceneState.Value.CurrentMapId
+            MapId = mapId
         }.ToExecutableArguments();
+        
+        _blueprintRegistry.CompileProjectBlueprints();
 
         LaunchExecutable(PathToDebugExecutable, options, true);
     }
@@ -130,6 +136,8 @@ public class GamePlayerService : IGamePlayerService
             IsDebug = false,
             MapId = _sceneState.Value.CurrentMapId
         }.ToExecutableArguments();
+        
+        _blueprintRegistry.CompileProjectBlueprints();
 
         LaunchExecutable(PathToReleaseExecutable, options, false);
     }

@@ -1,0 +1,39 @@
+﻿{
+  "ViewId": "rpgc://views/project_settings",
+  "TargetClass": "RPGCreator.Editor.UI.Views.ProjectSettingsWindow",
+  "Name": "Project Settings",
+  "DeclareBinders": [
+    {
+      "BindId": "SettingSection",
+      "DataTemplates": [
+        {
+          "Name": "UniqueName",
+          "Type": "rpgc://sdk/common/string"
+        },
+        {
+          "Name": "DisplayName",
+          "Type": "rpgc://sdk/common/string"
+        },
+        {
+          "Name": "ParentUniqueName",
+          "Type": "rpgc://sdk/common/string",
+          "Optional": true
+        },
+        {
+          "Name": "WantedPosition",
+          "Type": "rpgc://sdk/common/int",
+          "Optional": true
+        }
+      ]
+    }
+  ],
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/editor_window",
+      "TargetBindId": "menu_item",
+      "Data": {
+        "menu": "Edit|Project Settings"
+      }
+    }
+  ]
+}

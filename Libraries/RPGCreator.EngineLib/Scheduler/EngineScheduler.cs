@@ -23,12 +23,9 @@
 // 
 #endregion
 
-using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Services.EngineService;
 using RPGCreator.Shared.Attributes;
-using RPGCreator.Shared.Enums;
-using Serilog;
 
 namespace RPGCreator.EngineLib.Scheduler
 {

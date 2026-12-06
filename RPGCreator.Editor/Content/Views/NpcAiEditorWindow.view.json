@@ -1,0 +1,6 @@
+﻿{
+  "ViewId": "rpgc://views/npc_ai_editor",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsEditor.NpcAiEditorWindow",
+  "Name": "NPC AI & Patrol Designer",
+  "Binders": []
+}

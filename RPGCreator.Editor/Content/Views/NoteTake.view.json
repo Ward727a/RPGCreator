@@ -1,0 +1,14 @@
+﻿{
+  "ViewId": "rpgc://views/note_take",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.Misc.NoteTake",
+  "Name": "Note Take",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/editor_window",
+      "TargetBindId": "menu_item",
+      "Data": {
+        "menu": "Edit|Note Take"
+      }
+    }
+  ]
+}

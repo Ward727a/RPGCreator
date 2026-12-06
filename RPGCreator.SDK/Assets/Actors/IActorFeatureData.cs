@@ -19,6 +19,7 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using Arch.Core;
+using RPGCreator.SDK.Registry;
 
 namespace RPGCreator.SDK.Assets.Actors;
 
@@ -28,6 +29,8 @@ public interface IActorFeatureData
     /// Called when an instance of the actor is spawned into the ECS World to attach runtime components.
     /// </summary>
     void ApplyToEntity(World world, Entity entity);
-    
-    void CollectDependencies(in List<Ulid> dependencies);
+
+    void CollectDependencies(in List<Ulid> dependencies) { }
+
+    void RegisterDynamicVariables(IDynamicVariableRegistry registry) { }
 }

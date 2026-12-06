@@ -247,11 +247,13 @@ public class ActorLayer(
         // Apply all IActorFeatureData attached to the ActorDefinition
         if (!IsPhantom && spawn.ActorDefinitionId != Ulid.Empty)
         {
+            var overrides = spawn.FeatureOverrides;
             assetManager.GetAsset<ActorDefinition>(spawn.ActorDefinitionId).OnSuccess(actorDef =>
             {
                 foreach (var feature in actorDef.Features)
                 {
-                    feature.ApplyToEntity(world, entity);
+                    var overridden = overrides.FirstOrDefault(o => o.GetType() == feature.GetType());
+                    (overridden ?? feature).ApplyToEntity(world, entity);
                 }
             });
         }

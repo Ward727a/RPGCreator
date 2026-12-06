@@ -20,9 +20,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Newtonsoft.Json.Converters;
 using RPGCreator.Shared.Types;
-using SDL3;
 
 namespace RPGCreator.SDK.Resources;
 
@@ -40,6 +38,7 @@ public interface IResourceManager
         Audio,
         Video,
         Text,
+        DynamicLibrary,
     }
 
     public static IReadOnlyDictionary<StringName, ResourceType> ResourceTypes => new Dictionary<StringName, ResourceType>()
@@ -60,7 +59,8 @@ public interface IResourceManager
         { ".mov", ResourceType.Video },
         { ".txt", ResourceType.Text },
         { ".json", ResourceType.Text },
-        { ".xml", ResourceType.Text }
+        { ".xml", ResourceType.Text },
+        { ".dll", ResourceType.DynamicLibrary },
     };
     
     public static IReadOnlyDictionary<ResourceType, List<StringName>> ResourceFormats = new Dictionary<ResourceType, List<StringName>>()
@@ -68,7 +68,8 @@ public interface IResourceManager
         { ResourceType.Image, new List<StringName>() { ".png", ".jpg", ".jpeg" } },
         { ResourceType.Audio, new List<StringName>() { ".mp3", ".wav", ".ogg", ".flac" } },
         { ResourceType.Video, new List<StringName>() { ".mp4", ".avi", ".mkv", ".mov" } },
-        { ResourceType.Text, new List<StringName>() { ".txt", ".json", ".xml" } }
+        { ResourceType.Text, new List<StringName>() { ".txt", ".json", ".xml" } },
+        { ResourceType.DynamicLibrary, new List<StringName>() { ".dll" } },
     };
 
     public static IReadOnlyDictionary<ResourceType, string> ResourceIcons = new Dictionary<ResourceType, string>()
@@ -77,6 +78,7 @@ public interface IResourceManager
         { ResourceType.Audio, "\uf00d" },
         { ResourceType.Video, "\uf002" },
         { ResourceType.Text, "\uf00e" },
+        { ResourceType.DynamicLibrary, "\uf01b" },
         { ResourceType.Unknown, "\uf015" }
     };
     
@@ -131,6 +133,8 @@ public interface IResourceManager
 
     public bool HasResource(string localPath);
     public bool HasResource(Ulid resourceId);
+    
+    public Result SaveSystemResource(string resourceLocalPath, ReadOnlySpan<byte> data);
     
     /// <summary>
     /// Imports a resource from the specified source path into the resource manager's internal cache.

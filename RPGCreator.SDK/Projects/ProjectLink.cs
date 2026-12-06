@@ -19,10 +19,9 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Text.Json.Serialization;
-using RPGCreator.SDK.Assets.MetaData;
-using RPGCreator.SDK.Common.Attributes;
 using RPGCreator.SDK.Types.Internals;
 using RPGCreator.Shared.Attributes;
+using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.SDK.Projects;
 

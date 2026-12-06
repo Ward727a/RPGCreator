@@ -21,9 +21,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RPGCreator.SDK;
-using RPGCreator.SDK.Assets;
 using RPGCreator.SDK.AssetsPre;
-using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Serializer;
 using RPGCreator.SDK.Types;
 using RPGCreator.Shared.Types;

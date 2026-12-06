@@ -29,14 +29,12 @@ namespace RPGCreator.SDK.GameUI.Interfaces;
 /// </summary>
 public interface IUiManager
 {
-    public event Action<BaseControl>? RootControlAdded;
-    public event Action<BaseControl>? RootControlRemoved;
-    
     /// <summary>
     /// The UI renderer context provides necessary methods and properties for rendering UI visual elements on the screen.<br/>
     /// It serves as an abstraction layer between the UI system and the underlying rendering engine.
     /// </summary>
     IUiRendererContext UiRendererContext { get; }
+    public bool IsGamePausedByUi { get; }
 
     /// <summary>
     /// Initializes the UI manager with the provided mouse state, allowing it to track mouse interactions and update UI elements accordingly.<br/>
@@ -56,9 +54,10 @@ public interface IUiManager
     /// <param name="elapsedTime">The time elapsed since the last update, in seconds.</param>
     public void Update(double elapsedTime);
 
-    public void AddRootControl(BaseControl control);
-    public void RemoveRootControl(BaseControl control);
-    public void BringToFront(BaseControl control);
-    public BaseControl? GetRootControl(int index);
-    public List<BaseControl> GetRootControls();
+    public void Draw();    
+    public void CloseWidget(Ulid widgetAssetIdOrInstanceId);
+    public void CloseWidget(UiWidgetInstance instance);
+    public bool IsWidgetOpen(Ulid widgetDefinitionIdOrInstanceId);
+    public UiWidgetInstance? OpenWidget(Ulid widgetAssetId, Arch.Core.Entity ownerEntity = default, Arch.Core.Entity targetEntity = default);
+    public IReadOnlyList<UiWidgetInstance> GetOpenWidgets();
 }

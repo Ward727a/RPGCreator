@@ -102,7 +102,8 @@ public class ActorLayerSystem(
                 }
 
                 // Try rendering the directional SpriteAnimation (Idle or first available slot)
-                if (TryDrawActorAnimation(actorDef, facing, destPos, drawColor, sortY, layerComponent.ZIndex))
+                var spriteDestPos = destPos + new Vector2(actorDef.SpriteOffset.X, actorDef.SpriteOffset.Y);
+                if (TryDrawActorAnimation(actorDef, facing, spriteDestPos, drawColor, sortY, layerComponent.ZIndex))
                     return;
 
                 // Fallback: Try rendering the Actor's IconResource / Portrait

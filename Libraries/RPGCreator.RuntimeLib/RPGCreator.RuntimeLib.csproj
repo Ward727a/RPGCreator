@@ -12,9 +12,11 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Factories\" />
-      <Folder Include="Services\" />
       <Folder Include="Types\Graphics\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="FontStashSharp.PlatformAgnostic" Version="1.6.2" />
     </ItemGroup>
 
 </Project>

@@ -18,10 +18,8 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using CommunityToolkit.HighPerformance;
-using RPGCreator.SDK.Assets;
 using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Modules.Editor.Ui;
@@ -125,6 +123,12 @@ public class EditorUiRegistry(ITypesRegistry typesRegistry, ISerializerService s
             {
                 var payloadResult = ResolvePayload(binding, bindingTemplate);
 
+                if (payloadResult.IsFailure)
+                {
+                    Logger.Error(payloadResult.Error);
+                    return;
+                }
+                
                 var pendingBinding = new PendingBinding(binding.BindingId, childViewId, bindId, payloadResult.Value);
                 // In case of success, then we link the binding to the parent
                 // Can be retrieved later with the 'GetBindingsFor' method.

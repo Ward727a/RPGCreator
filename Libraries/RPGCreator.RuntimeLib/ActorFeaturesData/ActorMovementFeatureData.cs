@@ -21,6 +21,8 @@
 using Arch.Core;
 using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.SDK.Assets.Actors;
+using RPGCreator.SDK.Blueprints;
+using RPGCreator.SDK.Registry;
 using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
@@ -55,8 +57,33 @@ public class ActorMovementFeatureData : IActorFeatureData
             FacingDirection = InitialFacingDirection
         });
     }
-
-    public void CollectDependencies(in List<Ulid> dependencies)
+    
+    public void RegisterDynamicVariables(IDynamicVariableRegistry registry)
     {
+        registry.RegisterEntityComponentVar<ActorMovementComponent>(
+            suffix: "movement.walk_speed",
+            category: "Movement",
+            description: "Walking speed in pixels per second.",
+            valueType: typeof(float),
+            requiredFeatureName: "Movement",
+            getter: (in m) => BpValue.FromFloat(m.WalkSpeed),
+            setter: (ref m, v) => m.WalkSpeed = v.ToFloat());
+
+        registry.RegisterEntityComponentVar<ActorMovementComponent>(
+            suffix: "movement.run_speed",
+            category: "Movement",
+            description: "Running speed in pixels per second.",
+            valueType: typeof(float),
+            requiredFeatureName: "Movement",
+            getter: (in m) => BpValue.FromFloat(m.RunSpeed),
+            setter: (ref m, v) => m.RunSpeed = v.ToFloat());
+
+        registry.RegisterEntityComponentVar<ActorMovementComponent>(
+            suffix: "movement.is_moving",
+            category: "Movement",
+            description: "True if the actor is currently moving.",
+            valueType: typeof(bool),
+            requiredFeatureName: "Movement",
+            getter: (in m) => BpValue.FromBool(m.IsMoving));
     }
 }

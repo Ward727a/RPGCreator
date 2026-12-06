@@ -255,4 +255,19 @@ public interface IKeyedActionManager : IService
     /// This will set all axis values to zero and clear any key bindings associated with them.
     /// </summary>
     public void ResetInputAxis();
+    
+    /// <summary>
+    /// Returns true while any key/button bound to <paramref name="actionName"/> is held down.
+    /// </summary>
+    bool IsActionPressed(string actionName);
+
+    /// <summary>
+    /// Returns true during the single frame a key/button bound to <paramref name="actionName"/> was just pressed.
+    /// </summary>
+    bool WasActionJustPressed(string actionName);
+
+    /// <summary>
+    /// Returns all current triggers (for saving or displaying in a Keybindings UI).
+    /// </summary>
+    IReadOnlyList<InputTriggerEmpty> GetBindings();
 }

@@ -2,7 +2,6 @@ using System.Collections;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using RPGCreator.SDK.Common.Logging;
-using RPGCreator.SDK.Serializer;
 using RPGCreator.SDK.Types;
 using RPGCreator.Shared.Attributes;
 

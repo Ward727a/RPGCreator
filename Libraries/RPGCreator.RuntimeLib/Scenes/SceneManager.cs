@@ -25,10 +25,12 @@ using Microsoft.Xna.Framework;
 using RPGCreator.Editor.ECS.Components;
 using RPGCreator.Editor.ECS.Flags;
 using RPGCreator.RuntimeLib.ECS.Components;
+using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.RuntimeLib.ECS.System;
 using RPGCreator.SDK.Assets.Map;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.ECS.Components;
+using RPGCreator.SDK.GameUI.Interfaces;
 using RPGCreator.SDK.PipelineManager;
 using RPGCreator.SDK.Scenes;
 using RPGCreator.SDK.Serializer;
@@ -64,6 +66,8 @@ public class SceneManager : ISceneManager
     private readonly IPipelineManager _pipelineManager;
     private readonly IState<SceneState> _sceneState;
     private readonly IState<EngineState> _engineState;
+    private readonly IState<ProjectState> _projectState;
+    private readonly IUiManager _uiManager;
 
 
     public SceneManager(
@@ -75,7 +79,9 @@ public class SceneManager : ISceneManager
         IDispatcher dispatcher,
         IPipelineManager pipelineManager,
         IState<SceneState> sceneState,
-        IState<EngineState> engineState)
+        IState<EngineState> engineState,
+        IState<ProjectState> projectState,
+        IUiManager uiManager)
     {
         _serializerService = serializerService;
         _assetManager = assetManager;
@@ -84,12 +90,21 @@ public class SceneManager : ISceneManager
         _pipelineManager = pipelineManager;
         _sceneState = sceneState;
         _engineState = engineState;
+        _projectState = projectState;
+        _uiManager = uiManager;
         Simulation = simulation;
         Render = render;
+        
         Simulation.RegisterSystem<TileLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
         Simulation.RegisterSystem<AutoTileLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
         Simulation.RegisterSystem<SkyRenderSystem>(ISceneSimulation.SystemPhase.Rendering);
         Simulation.RegisterSystem<ActorLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
+        Simulation.RegisterSystem<CollisionLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
+        Simulation.RegisterSystem<PlayerMovementSystem>(ISceneSimulation.SystemPhase.Input);
+        Simulation.RegisterSystem<NpcAiMovementSystem>(ISceneSimulation.SystemPhase.Logic);
+        Simulation.RegisterSystem<ActorTriggerSystem>(ISceneSimulation.SystemPhase.Logic);
+        Simulation.RegisterSystem<CameraSystem>(ISceneSimulation.SystemPhase.PostPhysics);
+        Simulation.RegisterSystem<ActorWidgetSystem>(ISceneSimulation.SystemPhase.PostPhysics);
     }
 
     public ValueTask LoadSceneAsync(Ulid mapId)
@@ -116,8 +131,8 @@ public class SceneManager : ISceneManager
 
             if (layerResult.IsFailure)
             {
-                Logger.Error("Failed to create layer instance for layer type: {LayerType}",
-                    args: mapLayerDefinition.DataType);
+                Logger.Error("Failed to create layer instance for layer type: {LayerType} due to error {Error}",
+                    args: [mapLayerDefinition.DataType, layerResult.Error]);
                 continue;
             }
 
@@ -136,23 +151,43 @@ public class SceneManager : ISceneManager
 
         _activeLayers.Sort((a, b) => a.ZIndex.CompareTo(b.ZIndex));
 
-        var layerUrn = URN.Empty;
-        if (_activeLayers.Count > 0)
-        {
-            layerUrn = _activeLayers[0].LayerDefinition.DataType;
-        }
-
-        Simulation.CurrentWorld?.Create<CameraComponent, TransformComponent, EditorCameraFlag>(
-            new CameraComponent(new Vector2(200, 200)));
+        Simulation.CurrentWorld?.Create(
+            new CameraComponent(new Vector2(1280, 720)) { IsActive = true },
+            new TransformComponent(Vector2.Zero, Point.Zero),
+            new EditorCameraFlag());
         Simulation.CurrentWorld?.Create(new SkyComponent(map.Size, map.BackgroundColor));
 
         _currentMapId = mapId;
         MapSize = map.Size;
 
         var vt = _pipelineManager.RunAsync(new LoadSceneStepContext(Simulation, map));
-        
-        _dispatcher.Dispatch(new SceneStateActions.MapLoadCompleted(_currentMapId, MapSize, layerUrn));
 
+        if (!vt.IsCompleted)
+            return default;
+        
+        vt.GetAwaiter().OnCompleted(() =>
+        {
+            var layerUrn = _activeLayers.Count > 0 ? _activeLayers[0].LayerDefinition.DataType : URN.Empty;
+            
+            _dispatcher.Dispatch(new SceneStateActions.MapLoadCompleted(_currentMapId, MapSize, layerUrn));
+
+            if (_engineState.Value.Mode.HasFlag(EngineModeFlags.Player))
+            {
+                var hud = _projectState.Value.DefaultHudWidgetId;
+                Logger.Debug("Trying open hud widget: {Hud}", args: hud);
+
+                Entity playerEntity = default;
+            
+                world.Query(in new QueryDescription().WithAll<PlayerControlledFlag>(), entity =>
+                {
+                    playerEntity = entity;
+                });
+
+                if (hud != Ulid.Empty)
+                    _uiManager.OpenWidget(hud, playerEntity);
+            }
+        });
+        
         return default;
     }
 

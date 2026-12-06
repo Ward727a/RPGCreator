@@ -20,7 +20,7 @@
 
 using Newtonsoft.Json;
 
-namespace RPGCreator.SDK.Assets.Definitions.Blueprints;
+namespace RPGCreator.SDK.AssetsPre.Blueprints;
 
 public readonly record struct Connection(Ulid NodeId, int ConnectorIndex);
 

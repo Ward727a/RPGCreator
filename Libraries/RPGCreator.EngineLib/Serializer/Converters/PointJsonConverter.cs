@@ -21,7 +21,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
-using RPGCreator.Shared.Types;
 
 namespace RPGCreator.EngineLib.Serializer.Converters;
 

@@ -144,6 +144,22 @@ public class SceneSimulation : ISceneSimulation
             CurrentWorld.Set(_worldEntity, component);
         }
     }
+    
+    public T GetWorldComponent<T>() where T : struct
+    {
+        if (CurrentWorld == null || !CurrentWorld.IsAlive(_worldEntity))
+            return default;
+
+        return CurrentWorld.Get<T>(_worldEntity);
+    }
+    
+    public bool HasWorldComponent<T>() where T : struct
+    {
+        if (CurrentWorld == null || !CurrentWorld.IsAlive(_worldEntity))
+            return false;
+
+        return CurrentWorld.Has<T>(_worldEntity);
+    }
 
     /// <summary>
     /// Destroys the currently active game world and releases all associated resources.

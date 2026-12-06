@@ -23,8 +23,8 @@
 // 
 #endregion
 
-using RPGCreator.SDK.Assets.MetaData;
 using RPGCreator.SDK.Projects;
+using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 
 namespace RPGCreator.EngineLib.Types.Project
 {

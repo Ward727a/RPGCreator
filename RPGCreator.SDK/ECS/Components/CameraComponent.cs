@@ -50,21 +50,19 @@ public struct CameraComponent
     
     public static Matrix GetViewMatrix(in CameraComponent camera, in TransformComponent transform)
     {
-        var origin = new Vector3(camera.Origin.X, camera.Origin.Y, 0f);
+        var origin = new Vector3(MathF.Round(camera.Origin.X), MathF.Round(camera.Origin.Y), 0f);
+        var camX = MathF.Round(transform.Position.X);
+        var camY = MathF.Round(transform.Position.Y);
+
         return 
-            // 1. Déplace le monde à l'inverse de la position de la caméra
-            Matrix.CreateTranslation(new Vector3(-transform.Position.X, -transform.Position.Y, 0f)) *
-            
-            // 2. Décale par rapport à l'origine (centre de l'écran)
+            Matrix.CreateTranslation(new Vector3(-camX, -camY, 0f)) *
+        
             Matrix.CreateTranslation(new Vector3(-origin.X, -origin.Y, 0f)) *
-            
-            // 3. Applique la rotation
+        
             Matrix.CreateRotationZ(camera.Rotation) *
-            
-            // 4. Applique le zoom (échelle)
-            Matrix.CreateScale(camera.Zoom, camera.Zoom, 1f) * // ou Matrix.CreateScale(camera.Zoom, camera.Zoom, 1f)
-            
-            // 5. Replace le tout par rapport à l'origine
+        
+            Matrix.CreateScale(camera.Zoom, camera.Zoom, 1f) *
+        
             Matrix.CreateTranslation(origin);
     }
 }

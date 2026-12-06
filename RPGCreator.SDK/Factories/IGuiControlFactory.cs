@@ -27,6 +27,7 @@ public interface IGuiControlFactory
 {
     public Result<BaseControl> CreateControl(Type controlType);
     public Result<BaseControl> CreateControl(Type controlType, params object[] args);
+    public Result<BaseControl> CreateControl(URN controlTypeUrn);
     
     public T CreateControl<T>() where T : BaseControl;
     public T CreateControl<T>(params object[] args) where T : BaseControl;

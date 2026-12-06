@@ -18,14 +18,14 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
-using RPGCreator.SDK.Assets.Definitions.Blueprints;
+using RPGCreator.SDK.AssetsPre.Blueprints;
 using RPGCreator.SDK.GameUI.Controls;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Events.Contexts;
 
-public abstract class GuiEventContext(BaseControl sender) : IHasTag
+public class GuiEventContext(BaseControl sender) : IHasTag
 {
-    public abstract HashSet<StringName> Tags { get; }
+    public virtual HashSet<StringName> Tags { get; } = [];
     public BaseControl Sender { get; init; } = sender;
 }

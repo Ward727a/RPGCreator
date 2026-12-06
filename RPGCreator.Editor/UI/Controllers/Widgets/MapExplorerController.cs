@@ -64,4 +64,12 @@ public class MapExplorerController
     {
        return _assetManager.GetAsset<MapDefinition>(mapId);
     }
+    
+    public Result DeleteMap(Ulid mapId)
+    {
+        var res = _assetManager.DeleteAsset(mapId);
+        SetNeedRefresh();
+        RefreshList();
+        return res;
+    }
 }

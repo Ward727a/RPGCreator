@@ -3,7 +3,6 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RPGCreator.EngineLib.Serializer.Converters;
-using RPGCreator.SDK.Assets;
 using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Serializer;
@@ -34,6 +33,7 @@ public class EngineSerializer : ISerializerService
                 new UrnJsonConverter(),
                 new FilePathJsonConverter(),
                 new PointJsonConverter(),
+                new RectangleJsonConverter(),
                 new Vector2JsonConverter(),
                 new Vector3JsonConverter(),
                 new Vector4JsonConverter(),
