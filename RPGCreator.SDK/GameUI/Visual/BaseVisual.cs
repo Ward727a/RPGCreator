@@ -670,12 +670,14 @@ public abstract class BaseVisual
         VisualUpdated?.Invoke();
     }
 
+    public bool ClipChildrenToBounds { get; set; } = false;
+    
     public void DrawVisual(IUiRendererContext context)
     {
         if (!GetAbsoluteVisible() || !Visible) return;
         
         bool hasComplexTransform = Rotation != 0f || CustomTransform != Matrix3x2.Identity;
-        
+         
         int transformId = -1;
         if(hasComplexTransform)
             transformId = context.PushTransform(GlobalTransform);
@@ -683,7 +685,7 @@ public abstract class BaseVisual
         // This is working, even if I know that we should use the globaltransform for all.
         // However, it would require reworking (again) the render context, and I want to
         // advance and not be locked on one thing for too long.
-        // So for now, it's working like that, but for the next update should fix that.
+        // So for now, it's working like that
         Vector2 drawPos = hasComplexTransform ? Vector2.Zero : GlobalBounds.Position;
         
         DrawVisualAt(context, drawPos, LocalBounds.Size, out bool handledChildren);
@@ -691,10 +693,17 @@ public abstract class BaseVisual
         // If the visual has no children, or if the children were handled, we're done
         if (!handledChildren || _children.Count == 0)
         {
+            int clipId = -1;
+            if (ClipChildrenToBounds)
+                clipId = context.PushClip(GlobalBounds);
+
             foreach (var child in _children)
             {
                 child.DrawVisual(context);
             }
+
+            if (clipId != -1)
+                context.PopClip(clipId);
         }
 
         if(transformId != -1)

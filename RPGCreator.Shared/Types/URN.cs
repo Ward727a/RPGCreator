@@ -7,7 +7,7 @@ using RPGCreator.Shared.Attributes;
 namespace RPGCreator.Shared.Types;
 
 [DebuggerDisplay("{ToString()}")]
-[TypeDiscriminator("rpgc", "sdk", "types", "urn")]
+[EngineType("rpgc", "sdk", "types", "urn")]
 public record struct URN
 {
     public readonly ReadOnlyMemory<char> Namespace;

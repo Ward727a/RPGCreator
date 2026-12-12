@@ -23,11 +23,15 @@ using ProjectMetaData = RPGCreator.SDK.AssetsPre.MetaData.ProjectMetaData;
 namespace RPGCreator.SDK.States.Actions;
 
 public static class ProjectActions
-{
+{    
     /// <summary>
-    /// Open a project. Also, will publish a mediator message.
+    /// Sets the active project metadata in ProjectState before running the loading pipeline.
     /// </summary>
-    /// <param name="ProjectMetaData">The project metadata to open.</param>
+    public record ProjectLoadStartedAction(ProjectMetaData ProjectMetaData);
+
+    /// <summary>
+    /// Fired once the project loading pipeline has completed. Publishes the ProjectOpened mediator message.
+    /// </summary>
     public record OpenProjectAction(ProjectMetaData ProjectMetaData);
     /// <summary>
     /// Close the current opened project. Also, will publish a mediator message.

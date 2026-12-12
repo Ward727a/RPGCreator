@@ -32,8 +32,8 @@ using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Controls;
 
-[TypeDiscriminator("rpgc", "gameUi_control", "text_control")]
-public partial class TextControl : BaseControl
+[EngineType("rpgc", "gameUi_control", "text_control")]
+public class TextControl : BaseControl
 {
     private readonly record struct TemplateSegment(bool IsVariable, string Literal, StringName VariableKey);
 
@@ -170,7 +170,7 @@ public partial class TextControl : BaseControl
         HorizontalAlignmentProperty.ValueChanged += (_, _) => _hAlignmentDirty = true;
     }
 
-    public override void OnUpdate()
+    public override void OnUpdate(in double elapsedTime)
     {
         if (!ReferenceEquals(_lastParsedTemplate, Text))
         {

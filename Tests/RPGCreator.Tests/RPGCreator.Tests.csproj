@@ -28,7 +28,6 @@
     <ItemGroup>
       <ProjectReference Include="..\..\Libraries\RPGCreator.EngineLib\RPGCreator.EngineLib.csproj" />
       <ProjectReference Include="..\..\Libraries\RPGCreator.RuntimeLib\RPGCreator.RuntimeLib.csproj" />
-      <ProjectReference Include="..\..\RPGCreator.EngineLib\RPGCreator.EngineLib.csproj" />
       <ProjectReference Include="..\..\RPGCreator.SDK\RPGCreator.SDK.csproj" />
     </ItemGroup>
 </Project>

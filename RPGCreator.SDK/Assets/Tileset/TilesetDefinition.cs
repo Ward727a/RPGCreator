@@ -24,7 +24,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Assets.Tileset;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "tileset")]
+[EngineType("rpgc", "sdk", "definitions", "tileset")]
 [AssetType("Tilesets", "rtset")]
 public class TilesetDefinition : IAssetDto
 {

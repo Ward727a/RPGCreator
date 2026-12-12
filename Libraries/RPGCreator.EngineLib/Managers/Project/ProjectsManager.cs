@@ -28,12 +28,10 @@ using CommunityToolkit.Diagnostics;
 using Fluxor;
 using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.SDK.IO.Workspace;
+using RPGCreator.SDK.PipelineManager;
 using RPGCreator.SDK.Projects;
-using RPGCreator.SDK.Resources;
 using RPGCreator.SDK.Serializer;
-using RPGCreator.SDK.Services.Assets;
 using RPGCreator.SDK.Services.EngineService;
-using RPGCreator.SDK.Services.Map;
 using RPGCreator.SDK.States;
 using RPGCreator.SDK.States.Actions;
 using RPGCreator.Shared.Attributes;
@@ -50,25 +48,21 @@ namespace RPGCreator.EngineLib.Managers.Project
         private readonly IState<ProjectState> _projectState;
         private readonly IProjectRegistryManager _projectRegistry;
         private readonly ISerializerService _serializer;
-        private readonly IAssetManager _assetsManager;
-        private readonly IResourceManager _resourceManager;
-        private readonly IMaterialRegistry _materialRegistry;
         private readonly IEngineConfig _engineConfig;
+        private readonly IPipelineManager _pipelineManager;
 
         public event Action<IBaseProject>? OnProjectOpened;
 
         public ProjectsManager(IDispatcher dispatcher, IState<ProjectState> projectState,
-            IProjectRegistryManager projectRegistry, ISerializerService serializer, IAssetManager assetsManager, IResourceManager resourceManager,
-            IMaterialRegistry materialRegistry, IEngineConfig engineConfig)
+            IProjectRegistryManager projectRegistry, ISerializerService serializer,
+            IEngineConfig engineConfig, IPipelineManager pipelineManager)
         {
             _dispatcher = dispatcher;
             _projectState = projectState;
             _projectRegistry = projectRegistry;
             _serializer = serializer;
-            _assetsManager = assetsManager;
-            _resourceManager = resourceManager;
-            _materialRegistry = materialRegistry;
             _engineConfig = engineConfig;
+            _pipelineManager = pipelineManager;
 
             _projectRegistry.LoadAsync();
             _engineConfig.LoadGlobalAsync();
@@ -134,19 +128,16 @@ namespace RPGCreator.EngineLib.Managers.Project
             return false;
         }
 
-        public void OpenProject(IBaseProject project)
+        public async void OpenProject(IBaseProject project)
         {
-            if (project == null)
-            {
-                throw new ArgumentNullException(nameof(project), "Project cannot be null.");
-            }
+            Guard.IsNotNull(project);
+
+            _dispatcher.Dispatch(new ProjectActions.ProjectLoadStartedAction(project.MetaData));
+
+            await _pipelineManager.RunAsync(new LoadProjectStepContext(project));
 
             _dispatcher.Dispatch(new ProjectActions.OpenProjectAction(project.MetaData));
-            
-            _resourceManager.LoadAllResourcesFromDisk();
-            _assetsManager.RefreshAssets();
-            _materialRegistry.Load();
-            _engineConfig.LoadProjectAsync(project.MetaData.Directory);
+            OnProjectOpened?.Invoke(project);
         }
 
         public void CloseCurrentProject()

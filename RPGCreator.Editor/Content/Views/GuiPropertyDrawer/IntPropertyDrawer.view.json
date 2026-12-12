@@ -1,0 +1,14 @@
+﻿{
+  "ViewId": "rpgc://views/gui_property_drawer/int",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.GuiPropertyDrawer.IntPropertyDrawer",
+  "Name": "int_prop_editor",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/asset_editor/ui_widget_editor",
+      "TargetBindId": "property_drawer",
+      "Data": {
+        "urn_type": "rpgc://sdk/common/int"
+      }
+    }
+  ]
+}

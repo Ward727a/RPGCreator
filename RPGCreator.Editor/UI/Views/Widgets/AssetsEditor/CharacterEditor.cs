@@ -132,7 +132,7 @@ public class CharacterEditor(
 
         // 2. Animations Component
         var isAnimSel = Controller.Model.SelectionKind == CharacterHierarchySelectionKind.Animations;
-        if (ImGui.Selectable($"  [Animations] ({Controller.Model.Animations.Count} slots)###AnimNode", isAnimSel))
+        if (ImGui.Selectable($"\t[Animations] ({Controller.Model.Animations.Count} slots)###AnimNode", isAnimSel))
         {
             Controller.Model.SelectionKind = CharacterHierarchySelectionKind.Animations;
             Controller.Model.SelectedFeatureIndex = -1;
@@ -150,15 +150,15 @@ public class CharacterEditor(
 
             var isFeatSel = Controller.Model.SelectionKind == CharacterHierarchySelectionKind.Feature &&
                             Controller.Model.SelectedFeatureIndex == i;
-
-            if (ImGui.Selectable($"  • {label}###Feat_{i}", isFeatSel, ImGuiSelectableFlags.AllowOverlap, new Vector2(ImGui.GetContentRegionAvail().X - 28f, 0)))
+            
+            if (ImGui.Selectable($"\t- {label}###Feat_{i}", isFeatSel, ImGuiSelectableFlags.AllowOverlap, new Vector2(ImGui.GetContentRegionAvail().X - 28f, 0)))
             {
                 Controller.Model.SelectionKind = CharacterHierarchySelectionKind.Feature;
                 Controller.Model.SelectedFeatureIndex = i;
             }
 
             ImGui.SameLine();
-            if (ImGui.SmallButton("X"))
+            if (ImGui.ButtonIcon(ImIcon.TrashBin))
             {
                 removeIdx = i;
             }

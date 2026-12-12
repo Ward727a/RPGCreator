@@ -21,6 +21,7 @@
 using System.Numerics;
 using RPGCreator.SDK.Blueprints;
 using RPGCreator.SDK.Services.Assets;
+using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.Assets.Blueprints;
@@ -79,6 +80,7 @@ public class BlueprintGraphData
 /// Can hold either an inline <see cref="BlueprintGraphData"/> (Embedded)
 /// OR an AssetId pointing to a shared <see cref="BlueprintAssetDefinition"/> (.rbp).
 /// </summary>
+[EngineType("rpgc","sdk","common/blueprint_ref")]
 public class BlueprintReference
 {
     public BlueprintStorageMode Mode { get; set; } = BlueprintStorageMode.Embedded;

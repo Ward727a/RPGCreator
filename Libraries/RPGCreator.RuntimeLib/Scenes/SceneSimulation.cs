@@ -23,6 +23,7 @@ using Arch.Core;
 using Arch.System;
 using Microsoft.Extensions.DependencyInjection;
 using RPGCreator.Editor.ECS.Flags;
+using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Scenes;
 using RPGCreator.Shared.Attributes;
 
@@ -91,6 +92,15 @@ public class SceneSimulation : ISceneSimulation
             _registeredSystems[(int)phase].Add(type);
         }
     }
+
+    public void RegisterSystem(Type systemType, ISceneSimulation.SystemPhase phase)
+    {
+        if (!_registeredSystems[(int)phase].Contains(systemType))
+        {
+            _registeredSystems[(int)phase].Add(systemType);
+        }
+    }
+
     /// <summary>
     /// Unregisters a system from a specified simulation phase.
     /// This method removes the association of a system type from the given phase, preventing its execution during the simulation lifecycle.
@@ -101,6 +111,29 @@ public class SceneSimulation : ISceneSimulation
         where TSystem : ISystem<double>
     {
         _registeredSystems[(int)phase].Remove(typeof(TSystem));
+    }
+
+    public void ClearSystems()
+    {
+        DisposeGroup(_inputGroup);
+        DisposeGroup(_logicGroup);
+        DisposeGroup(_physicsGroup);
+        DisposeGroup(_postPhysicsGroup);
+        DisposeGroup(_renderGroup);
+        
+        for (var i = 0; i < 5; i++)
+        {
+            _registeredSystems[i] = [];
+        }
+    }
+
+    public void ReloadSystems(ISceneRender sceneRender)
+    {
+        _inputGroup = CreateGroup("Input", ISceneSimulation.SystemPhase.Input, sceneRender);
+        _logicGroup = CreateGroup("Logic", ISceneSimulation.SystemPhase.Logic, sceneRender);
+        _physicsGroup = CreateGroup("Physics", ISceneSimulation.SystemPhase.Physics, sceneRender);
+        _postPhysicsGroup = CreateGroup("PostPhysics", ISceneSimulation.SystemPhase.PostPhysics, sceneRender);
+        _renderGroup = CreateGroup("Rendering", ISceneSimulation.SystemPhase.Rendering, sceneRender);
     }
 
     /// <summary>
@@ -259,6 +292,11 @@ public class SceneSimulation : ISceneSimulation
         group.BeforeUpdate(deltaTime);
         group.Update(deltaTime);
         group.AfterUpdate(deltaTime);
+    }
+    
+    private void DisposeGroup(Group<double> group)
+    {
+        group.Dispose();
     }
 
     #endregion

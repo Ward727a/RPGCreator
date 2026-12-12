@@ -26,7 +26,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "actor_widgets")]
+[EngineType("rpgc", "sdk", "actor_features", "actor_widgets")]
 [ActorFeature("Actor UI Widgets", "UI", "Attaches UI Widgets (.rui) to this Actor in World Space or Screen Space, automatically binding {self.*}.")]
 public class ActorWidgetFeatureData : IActorFeatureData
 {

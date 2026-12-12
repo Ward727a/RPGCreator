@@ -26,7 +26,7 @@ using Vector3 = System.Numerics.Vector3;
 
 namespace RPGCreator.SDK.Assets.Map;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "map")]
+[EngineType("rpgc", "sdk", "definitions", "map")]
 [AssetType("maps", "rmap")]
 public class MapDefinition : IAssetDto
 {

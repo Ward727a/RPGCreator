@@ -3,7 +3,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.Shared.Types;
 
-[TypeDiscriminator("rpgc", "sdk", "types", "rectangle")]
+[EngineType("rpgc", "sdk", "types", "rectangle")]
 public struct Rect : IEquatable<Rect>
 {
     public Vector2 Position;

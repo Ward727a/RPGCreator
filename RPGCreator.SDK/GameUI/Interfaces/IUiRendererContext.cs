@@ -19,6 +19,7 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System.Numerics;
+using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Interfaces;
@@ -102,6 +103,16 @@ public interface IUiRendererContext
     /// <param name="color">The color to use for the line.</param>
     /// <param name="thickness">The thickness of the line, in pixels. Default is 1 pixel.</param>
     public void DrawLine(Vector2 start, Vector2 end, Color color, float thickness = 1f);
+
+    /// <summary>
+    /// Draw a texture at the specified position and size, using the given tint color and source rectangle.
+    /// </summary>
+    /// <param name="texture">The texture to draw.</param>
+    /// <param name="position">The position to draw the texture at, in screen coordinates.</param>
+    /// <param name="size">The size to draw the texture at.</param>
+    /// <param name="tintColor">The color to tint the texture with. Default is null (no tint).</param>
+    /// <param name="sourceRect">The source rectangle to use from the texture. Default is null (use the entire texture).</param>
+    public void DrawTexture(Texture2D texture, Vector2 position, Vector2 size, Color? tintColor = null, Rect? sourceRect = null);
     
     /// <summary>
     /// Draw a circle outline (or filled circle if 'filled' is true) at the specified center and radius, using the given color and thickness.

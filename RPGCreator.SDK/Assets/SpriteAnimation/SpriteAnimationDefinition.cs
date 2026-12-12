@@ -4,7 +4,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Assets.SpriteAnimation;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "sprite_animation")]
+[EngineType("rpgc", "sdk", "definitions", "sprite_animation")]
 [AssetType("sprite_animations", "rsanim")]
 public class SpriteAnimationDefinition : IAssetDto
 {

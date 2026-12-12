@@ -24,7 +24,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Assets.Stats;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "stat")]
+[EngineType("rpgc", "sdk", "definitions", "stat")]
 [AssetType("stats", "rstat")]
 public class StatDefinition : IAssetDto
 {

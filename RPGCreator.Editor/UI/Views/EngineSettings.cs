@@ -25,21 +25,11 @@ using RPGCreator.SDK.Modules.Editor.Ui;
 
 namespace RPGCreator.Editor.UI.Views;
 
-public class EngineSettings(IEditorViewContext context, EditorViewDefinition definition) : SimpleEditorUi(context, definition)
+public class EngineSettings(IEditorViewContext context, EditorViewDefinition definition) : SimpleEditorUiWindow(context, definition)
 {
-    public bool IsOpen => _isOpen;
     private bool _isOpen = false;
     public ImGuiWindowFlags Flags { get; private set; } = ImGuiWindowFlags.NoCollapse;
 
-    public void Open()
-    {
-        _isOpen = true;
-    }
-
-    public void Close()
-    {
-        _isOpen = false;
-    }
 
     private bool _gotEdited;
 
@@ -64,16 +54,7 @@ public class EngineSettings(IEditorViewContext context, EditorViewDefinition def
         ImGui.SetNextWindowSizeConstraints(new Vector2(300, 200), Vector2.PositiveInfinity);
         if (ImGui.Begin(Name, ref _isOpen, Flags))
         {
-            if (ImGui.BeginTabBar("SettingsTabBar"))
-            {
-                if (ImGui.BeginTabItem("Engine Settings"))
-                {
-                    EngineSettingsContent();
-                    ImGui.EndTabItem();
-                }
-
-                ImGui.EndTabBar();
-            }
+            EngineSettingsContent();
 
             ImGui.Separator();
             ImGui.BeginDisabled(!_gotEdited);

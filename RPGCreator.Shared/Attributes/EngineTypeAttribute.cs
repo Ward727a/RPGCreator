@@ -7,7 +7,7 @@ namespace RPGCreator.Shared.Attributes;
 /// provides a mechanism for uniquely identifying a type using a hierarchical namespace, module, and name format.
 /// </summary>
 /// <remarks>
-/// The <see cref="TypeDiscriminatorAttribute"/> is employed to associate types with a unique
+/// The <see cref="EngineTypeAttribute"/> is employed to associate types with a unique
 /// Uniform Resource Name (URN) that can be processed for runtime type identification or registry purposes.
 /// </remarks>
 /// <param name="namespace">
@@ -25,7 +25,7 @@ namespace RPGCreator.Shared.Attributes;
 /// <seealso cref="URN"/>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 [EngineAttr(order:-100)]
-public class TypeDiscriminatorAttribute(string @namespace, string module, params string[] names) : Attribute
+public class EngineTypeAttribute(string @namespace, string module, params string[] names) : Attribute
 {
     public URN Urn = new URN(@namespace, module, string.Join('/', names));
 }

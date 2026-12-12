@@ -1,0 +1,14 @@
+﻿{
+  "ViewId": "rpgc://views/gui_property_drawer/bpRef",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.GuiPropertyDrawer.BpRefPropertyDrawer",
+  "Name": "bpRef_prop_editor",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/asset_editor/ui_widget_editor",
+      "TargetBindId": "property_drawer",
+      "Data": {
+        "urn_type": "rpgc://sdk/common/blueprint_ref"
+      }
+    }
+  ]
+}

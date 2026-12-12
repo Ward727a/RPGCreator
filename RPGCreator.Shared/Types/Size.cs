@@ -4,7 +4,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.Shared.Types;
 
-[TypeDiscriminator("rpgc", "sdk", "types", "size")]
+[EngineType("rpgc", "sdk", "types", "size")]
 public record struct Size
 {
     public float Width { get; set; }

@@ -26,6 +26,10 @@ namespace RPGCreator.SDK.States.Reducers;
 public static class ProjectReducers
 {
     [ReducerMethod]
+    public static ProjectState ReduceProjectLoadStarted(ProjectState currentState, ProjectActions.ProjectLoadStartedAction action)
+        => currentState with { ProjectMetaData = action.ProjectMetaData };
+
+    [ReducerMethod]
     public static ProjectState ReduceOpenProject(ProjectState currentState, ProjectActions.OpenProjectAction action)
         => currentState with { ProjectMetaData = action.ProjectMetaData };
 

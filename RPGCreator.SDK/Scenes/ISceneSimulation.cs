@@ -122,7 +122,10 @@ public interface ISceneSimulation
     CommandBuffer? SharedCommandBuffer { get; }
 
     void RegisterSystem<TSystem>(SystemPhase phase) where TSystem : ISystem<double>;
+    void RegisterSystem(Type systemType, SystemPhase phase);
     void UnregisterSystem<TSystem>(SystemPhase phase) where TSystem : ISystem<double>;
+    void ClearSystems();
+    void ReloadSystems(ISceneRender sceneRender);
     
     public World CreateWorld(ISceneRender sceneRender);
     public void AttachWorldComponent<T>(T component = default) where T : struct;

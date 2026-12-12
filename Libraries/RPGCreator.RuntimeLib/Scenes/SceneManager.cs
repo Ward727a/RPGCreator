@@ -95,16 +95,6 @@ public class SceneManager : ISceneManager
         Simulation = simulation;
         Render = render;
         
-        Simulation.RegisterSystem<TileLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
-        Simulation.RegisterSystem<AutoTileLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
-        Simulation.RegisterSystem<SkyRenderSystem>(ISceneSimulation.SystemPhase.Rendering);
-        Simulation.RegisterSystem<ActorLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
-        Simulation.RegisterSystem<CollisionLayerSystem>(ISceneSimulation.SystemPhase.Rendering);
-        Simulation.RegisterSystem<PlayerMovementSystem>(ISceneSimulation.SystemPhase.Input);
-        Simulation.RegisterSystem<NpcAiMovementSystem>(ISceneSimulation.SystemPhase.Logic);
-        Simulation.RegisterSystem<ActorTriggerSystem>(ISceneSimulation.SystemPhase.Logic);
-        Simulation.RegisterSystem<CameraSystem>(ISceneSimulation.SystemPhase.PostPhysics);
-        Simulation.RegisterSystem<ActorWidgetSystem>(ISceneSimulation.SystemPhase.PostPhysics);
     }
 
     public ValueTask LoadSceneAsync(Ulid mapId)

@@ -24,6 +24,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.Editor.ECS.Components;
 using RPGCreator.Editor.ECS.Flags;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
 using RPGCreator.SDK.Scenes;
@@ -31,6 +32,14 @@ using RPGCreator.SDK.Services.Map;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/tile_layer",
+    "Tile Layer Rendering",
+    ISceneSimulation.SystemPhase.Rendering,
+    "Draws standard map tile layers on the screen.",
+    "Rendering",
+    isCore: true,
+    disableWarning: "If disabled, standard tile layers on your maps will become invisible.")]
 public class TileLayerSystem(
     World world,
     CommandBuffer commandBuffer,

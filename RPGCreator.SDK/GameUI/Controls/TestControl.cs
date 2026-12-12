@@ -31,8 +31,8 @@ namespace RPGCreator.SDK.GameUI.Controls;
 /// This is a test control.<br/>
 /// This should NEVER be used in production code and is only meant for testing purposes. It may be removed without warning at any time.
 /// </summary>
-[TypeDiscriminator("rpgc", "gameUi_control", "test_control")]
-public partial class TestControl : BaseControl
+[EngineType("rpgc", "gameUi_control", "test_control")]
+public class TestControl : BaseControl
 {
     public override string DisplayControlName { get; set; } = "Test Control";
     public override string Description { get; set; } = "A control that is used for testing purposes only.";
@@ -103,7 +103,7 @@ public partial class TestControl : BaseControl
             "Test".ToPipedPath(), "This is a test property that cannot be edited."));
     }
 
-    public override void OnUpdate()
+    public override void OnUpdate(in double elapsedTime)
     {
     }
 

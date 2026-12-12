@@ -27,6 +27,7 @@ using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.RuntimeLib.FNA;
 using RPGCreator.SDK.Assets.Actors;
 using RPGCreator.SDK.Assets.SpriteAnimation;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
@@ -39,6 +40,14 @@ using SpriteEffects = Microsoft.Xna.Framework.Graphics.SpriteEffects;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/actor_layer",
+    "Actor Sprites & Animations",
+    ISceneSimulation.SystemPhase.Rendering,
+    "Draws characters, NPCs, and objects on the map and plays their sprite animations.",
+    "Rendering",
+    isCore: true,
+    disableWarning: "If disabled, the player, NPCs, and all map actors will become invisible.")]
 public class ActorLayerSystem(
     World world,
     CommandBuffer commandBuffer,

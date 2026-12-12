@@ -34,18 +34,19 @@ public class LocalEditorUiRouter(EditorUiRegistry editorUiRegistry, IServiceProv
 
     /// <summary>
     /// Activates a view identified by the specified <paramref name="viewId"/>.
-    /// If the view is already active, the existing instance is returned. Otherwise, a new instance is created,
+    /// If the view is already active and <paramref name="forceNewInstance"/> is false, the existing instance is returned. Otherwise, a new instance is created,
     /// initialized, and registered as active.
     /// </summary>
     /// <param name="viewId">The unique identifier of the view to be activated.</param>
     /// <param name="args">An optional object containing activation parameters specific to the view.</param>
+    /// <param name="forceNewInstance">if true, a new instance of the view will be created even if it is already active.</param>
     /// <returns>
     /// A <see cref="Result{IEditorUiBindableView}"/> that contains the activated view instance if successful,
     /// or an error message if the view could not be found or instantiated.
     /// </returns>
-    public Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null)
+    public Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null, bool forceNewInstance = false)
     {
-        if (_activeInstances.TryGetValue(viewId, out var existingView))
+        if (_activeInstances.TryGetValue(viewId, out var existingView) && !forceNewInstance)
         {
             existingView.OnActivate(args);
             return Result<IEditorUiBindableView>.Success(existingView);

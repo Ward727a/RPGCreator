@@ -24,7 +24,7 @@ namespace RPGCreator.SDK.Modules.Editor.Ui;
 
 public interface IEditorUiRouter
 {
-    Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null);
+    Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null, bool forceNewInstance = false);
     Result DropView(URN viewId, bool shouldCascade = false);
     Result<IEditorUiBindableView> GetIfActive(URN viewId);
     void RefreshBind(URN viewId, StringName bindId);

@@ -12,7 +12,7 @@ namespace RPGCreator.SDK.Modules.Definition;
 /// <summary>
 /// A custom data system, also called "data bags" or "property bags", that allows modules to store and retrieve misc data, defined by users or other modules.
 /// </summary>
-[TypeDiscriminator("rpgc", "sdk", "custom_data")]
+[EngineType("rpgc", "sdk", "custom_data")]
 public class CustomData : IDisposable, ICloneable
 {
     object ICloneable.Clone() => Clone();

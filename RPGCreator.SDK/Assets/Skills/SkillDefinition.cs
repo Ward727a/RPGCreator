@@ -25,7 +25,7 @@ using RPGCreator.Shared.Types;
 namespace RPGCreator.SDK.Assets.Skills;
 
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "skill")]
+[EngineType("rpgc", "sdk", "definitions", "skill")]
 [AssetType("skills", "rskill")]
 public class SkillDefinition : IAssetDto
 {

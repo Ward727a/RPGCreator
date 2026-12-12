@@ -22,11 +22,10 @@ using Arch.Buffer;
 using Arch.Core;
 using Fluxor;
 using Microsoft.Xna.Framework;
-using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.RuntimeLib.MethodsExtension;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
-using RPGCreator.SDK.GameUI.Enums;
 using RPGCreator.SDK.GameUI.Interfaces;
 using RPGCreator.SDK.Scenes;
 using RPGCreator.SDK.States;
@@ -35,6 +34,13 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/actor_widget",
+    "Actor Floating UI Widgets",
+    ISceneSimulation.SystemPhase.PostPhysics,
+    "Displays and moves UI widgets attached to actors (such as speech bubbles, health bars, or floating names).",
+    "UI",
+    isCore: false)]
 public class ActorWidgetSystem(
     World world,
     CommandBuffer commandBuffer,

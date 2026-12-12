@@ -28,6 +28,7 @@ using RPGCreator.RuntimeLib.ECS.Components;
 using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.RuntimeLib.Navigation;
 using RPGCreator.SDK.Assets.Actors;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
 using RPGCreator.SDK.Scenes;
@@ -37,6 +38,13 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/npc_ai_movement",
+    "NPC AI Movement & Patrols",
+    ISceneSimulation.SystemPhase.Logic,
+    "Moves NPCs automatically along patrol routes, inside wander zones, or towards a target using A* pathfinding.",
+    "AI",
+    isCore: false)]
 public class NpcAiMovementSystem(
     World world,
     CommandBuffer commandBuffer,

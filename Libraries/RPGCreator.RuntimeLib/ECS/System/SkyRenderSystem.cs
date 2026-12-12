@@ -23,11 +23,20 @@ using Arch.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.RuntimeLib.ECS.Components;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.Scenes;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/sky_render",
+    "Map Background & Sky",
+    ISceneSimulation.SystemPhase.Rendering,
+    "Draws the background color or sky backdrop behind the map.",
+    "Rendering",
+    isCore: true,
+    disableWarning: "If disabled, the background area behind your map tiles will not be drawn.")]
 public class SkyRenderSystem(World world, CommandBuffer commandBuffer, ISceneRender sceneRender, GraphicsDevice graphicsDevice) : RpgcBaseSystem(world, commandBuffer, sceneRender)
 {
     private QueryDescription skyQuery = new QueryDescription().WithAll<SkyComponent>();

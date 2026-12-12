@@ -41,6 +41,12 @@ public class FnaUiRendererContext : IUiRendererContext, IDisposable
     private readonly Stack<XnaRect> _clipStack = new();
     private bool _isBatchActive;
     private readonly RpgFont _defaultFont;
+    private readonly RasterizerState _scissorRasterizer = new()
+    {
+        CullMode = CullMode.CullCounterClockwiseFace,
+        ScissorTestEnable = true
+    };
+    private XnaRect _initialScissorRect;
 
     public FnaUiRendererContext(SpriteBatch spriteBatch, IFontService fontService)
     {
@@ -56,7 +62,15 @@ public class FnaUiRendererContext : IUiRendererContext, IDisposable
     {
         _transformStack.Clear();
         _clipStack.Clear();
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise);
+        _initialScissorRect = _spriteBatch.GraphicsDevice.Viewport.Bounds;
+        _spriteBatch.GraphicsDevice.ScissorRectangle = _initialScissorRect;
+
+        _spriteBatch.Begin(
+            SpriteSortMode.Deferred,
+            BlendState.AlphaBlend,
+            SamplerState.PointClamp,
+            DepthStencilState.None,
+            _scissorRasterizer);
         _isBatchActive = true;
     }
 
@@ -71,7 +85,14 @@ public class FnaUiRendererContext : IUiRendererContext, IDisposable
 
     public int PushClip(Rect clippingRect)
     {
-        _clipStack.Push(new XnaRect((int)clippingRect.X, (int)clippingRect.Y, (int)clippingRect.Width, (int)clippingRect.Height));
+        var pos = TransformPoint(clippingRect.Position);
+        var requested = new XnaRect((int)pos.X, (int)pos.Y, Math.Max(0, (int)clippingRect.Width), Math.Max(0, (int)clippingRect.Height));
+
+        var currentClip = _clipStack.TryPeek(out var parentClip) ? parentClip : _initialScissorRect;
+        var intersected = XnaRect.Intersect(currentClip, requested);
+
+        _clipStack.Push(intersected);
+        ApplyScissorRectangle(intersected);
         return _clipStack.Count;
     }
 
@@ -79,6 +100,25 @@ public class FnaUiRendererContext : IUiRendererContext, IDisposable
     {
         if (_clipStack.Count > 0)
             _clipStack.Pop();
+
+        var restored = _clipStack.TryPeek(out var parentClip) ? parentClip : _initialScissorRect;
+        ApplyScissorRectangle(restored);
+    }
+    
+    private void ApplyScissorRectangle(XnaRect scissorRect)
+    {
+        if (!_isBatchActive)
+            return;
+
+        _spriteBatch.End();
+        var viewportBounds = _spriteBatch.GraphicsDevice.Viewport.Bounds;
+        _spriteBatch.GraphicsDevice.ScissorRectangle = XnaRect.Intersect(viewportBounds, scissorRect);
+        _spriteBatch.Begin(
+            SpriteSortMode.Deferred,
+            BlendState.AlphaBlend,
+            SamplerState.PointClamp,
+            DepthStencilState.None,
+            _scissorRasterizer);
     }
 
     public int PushTransform(Matrix3x2 transform)
@@ -130,6 +170,26 @@ public class FnaUiRendererContext : IUiRendererContext, IDisposable
             new XnaVec2(length, Math.Max(1f, thickness)),
             SpriteEffects.None,
             0f);
+    }
+
+    public void DrawTexture(Texture2D texture, Vector2 position, Vector2 size, Color? tintColor = null, Rect? sourceRect = null)
+    {
+        if (texture == null || texture.IsDisposed)
+            return;
+
+        var pos = TransformPoint(position);
+        var destRect = new XnaRect((int)pos.X, (int)pos.Y, (int)size.X, (int)size.Y);
+        var xnaColor = ToXnaColor(tintColor ?? Color.White);
+
+        XnaRect? src = sourceRect.HasValue
+            ? new XnaRect(
+                (int)sourceRect.Value.X,
+                (int)sourceRect.Value.Y,
+                (int)sourceRect.Value.Width,
+                (int)sourceRect.Value.Height)
+            : null;
+
+        _spriteBatch.Draw(texture, destRect, src, xnaColor);
     }
 
     public void DrawCircle(Vector2 center, float radius, Color color, float thickness = 1f, float aaSize = 1.5f, bool filled = false)

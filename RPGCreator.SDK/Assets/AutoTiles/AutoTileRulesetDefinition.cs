@@ -25,7 +25,7 @@ using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.Assets.AutoTiles;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "auto_tiles_ruleset")]
+[EngineType("rpgc", "sdk", "definitions", "auto_tiles_ruleset")]
 [AssetType("autoTiles", "ratset")]
 public class AutoTileRulesetDefinition : IAssetDto
 {

@@ -44,7 +44,7 @@ public enum UiWidgetKind : byte
     Component = 2
 }
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "ui_widget")]
+[EngineType("rpgc", "sdk", "definitions", "ui_widget")]
 [AssetType("ui_widgets", "rui")]
 public class UiWidgetDefinition : IAssetDto
 {

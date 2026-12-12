@@ -25,7 +25,7 @@ using RPGCreator.Shared.Types;
 namespace RPGCreator.SDK.Assets.Actors;
 
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "actor")]
+[EngineType("rpgc", "sdk", "definitions", "actor")]
 [AssetType("actors", "ractor")]
 public class ActorDefinition : IAssetDto
 {

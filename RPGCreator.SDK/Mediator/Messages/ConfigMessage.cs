@@ -18,12 +18,14 @@
 // 
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
+using MediatR;
+
 namespace RPGCreator.SDK.Mediator.Messages;
 
 public static class ConfigMessage
 {
     public readonly record struct ConfigSaved();
-    public readonly record struct ConfigLoaded();
+    public readonly record struct ConfigLoaded() : INotification;
     
     public readonly record struct PluginConfigLoaded(string PluginName);
     public readonly record struct PluginConfigSaved(string PluginName);

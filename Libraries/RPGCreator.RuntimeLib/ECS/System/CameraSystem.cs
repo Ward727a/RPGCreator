@@ -24,6 +24,7 @@ using Fluxor;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.RuntimeLib.ECS.Components.Actor;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
@@ -34,6 +35,14 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/camera",
+    "2D Camera Tracking",
+    ISceneSimulation.SystemPhase.PostPhysics,
+    "Moves the game view and follows the active target (such as the player) across the map.",
+    "Core",
+    isCore: true,
+    disableWarning: "If disabled, the game camera will stop updating and will not follow the player.")]
 public class CameraSystem(
     World world,
     CommandBuffer commandBuffer,
@@ -49,12 +58,12 @@ public class CameraSystem(
 
     public override void Update(in double t)
     {
-        float dt = (float)t;
-        bool isPlayerMode = (engineState.Value.Mode & EngineModeFlags.Player) != 0;
+        var dt = (float)t;
+        var isPlayerMode = (engineState.Value.Mode & EngineModeFlags.Player) != 0;
 
         // Find the player entity if we are in Player mode
-        Entity playerEntity = Entity.Null;
-        Vector2 playerCenter = Vector2.Zero;
+        var playerEntity = Entity.Null;
+        var playerCenter = Vector2.Zero;
 
         if (isPlayerMode)
         {

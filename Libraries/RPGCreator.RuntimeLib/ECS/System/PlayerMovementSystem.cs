@@ -28,6 +28,7 @@ using RPGCreator.Editor.ECS.Flags;
 using RPGCreator.RuntimeLib.ECS.Components;
 using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.SDK.Assets.Actors;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
@@ -39,6 +40,14 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/player_movement",
+    "Player Movement (4/8-Directional)",
+    ISceneSimulation.SystemPhase.Input,
+    "Lets the player move their character around the map using keyboard or gamepad controls.",
+    "Gameplay",
+    isCore: false,
+    disableWarning: "If disabled, the player will not be able to walk around the map using the default movement controls.")]
 public class PlayerMovementSystem(
     World world,
     CommandBuffer commandBuffer,

@@ -68,7 +68,7 @@ public class ActorWidgetFeatureDrawer(
 
     public bool Draw(ActorWidgetFeatureData feature)
     {
-        bool changed = false;
+        var changed = false;
 
         if (ImGui.Button("+ Add UI Widget Slot", new Vector2(-1, 0)))
         {
@@ -96,11 +96,11 @@ public class ActorWidgetFeatureDrawer(
 
         SelectedSlotIndex = Math.Clamp(SelectedSlotIndex, 0, feature.Slots.Count - 1);
 
-        for (int i = 0; i < feature.Slots.Count; i++)
+        for (var i = 0; i < feature.Slots.Count; i++)
         {
             ImGui.PushID(i);
             var s = feature.Slots[i];
-            bool isSel = SelectedSlotIndex == i;
+            var isSel = SelectedSlotIndex == i;
 
             if (ImGui.Selectable($"{s.SlotName} [{s.Space}] {(s.VisibleByDefault ? "(Visible)" : "(Hidden)")}", isSel, ImGuiSelectableFlags.AllowOverlap, new Vector2(ImGui.GetContentRegionAvail().X - 32f, 0)))
             {
@@ -123,14 +123,14 @@ public class ActorWidgetFeatureDrawer(
         var slot = feature.Slots[SelectedSlotIndex];
         ImGui.PushID($"SlotEdit_{SelectedSlotIndex}");
 
-        string slotName = slot.SlotName;
+        var slotName = slot.SlotName;
         if (ImGui.InputText("Slot Name", ref slotName, 128))
         {
             slot.SlotName = slotName;
             changed = true;
         }
 
-        string currentWidgetName = "None";
+        var currentWidgetName = "None";
         if (slot.WidgetAssetId != Ulid.Empty)
         {
             assetManager.GetAsset<UiWidgetDefinition>(slot.WidgetAssetId).OnSuccess(w => currentWidgetName = w.Name);
@@ -184,7 +184,7 @@ public class ActorWidgetFeatureDrawer(
             ImGui.EndCombo();
         }
 
-        bool visDefault = slot.VisibleByDefault;
+        var visDefault = slot.VisibleByDefault;
         if (ImGui.Checkbox("Visible By Default", ref visDefault))
         {
             slot.VisibleByDefault = visDefault;
@@ -199,12 +199,16 @@ public class ActorWidgetFeatureDrawer(
                 slot.WorldPreviewBounds = new Rectangle(xy[0], xy[1], slot.WorldPreviewBounds.Width, slot.WorldPreviewBounds.Height);
                 changed = true;
             }
-            ImGui.TextDisabled("Tip: Drag the UI directly in the 2D Viewport to position it around the character!");
+            ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
+            ImGui.TextEllipsis("Tip: Drag the UI directly in the 2D Viewport to position it around the character!");
         }
         else
         {
-            ImGui.TextDisabled("ScreenSpace uses the screen coordinates configured inside the UI Widget Editor.");
+            ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
+            ImGui.TextEllipsis("ScreenSpace uses the screen coordinates configured inside the UI Widget Editor.");
         }
+
+        ImGui.PopStyleColor();
 
         ImGui.PopID();
         return changed;
@@ -212,16 +216,16 @@ public class ActorWidgetFeatureDrawer(
 
     public bool DrawViewport(ActorWidgetFeatureData feature, IActorViewportContext viewport)
     {
-        bool modified = false;
+        var modified = false;
         var drawList = ImGui.GetWindowDrawList();
 
-        for (int i = 0; i < feature.Slots.Count; i++)
+        for (var i = 0; i < feature.Slots.Count; i++)
         {
             var slot = feature.Slots[i];
             if (slot.Space != ActorWidgetSpaceMode.WorldSpace)
                 continue;
 
-            bool isSelectedSlot = SelectedSlotIndex == i;
+            var isSelectedSlot = SelectedSlotIndex == i;
             var rect = slot.WorldPreviewBounds;
 
             // 1. Render the actual live UI Widget preview image at exact 1:1 pixel scale with the Actor!
@@ -234,8 +238,8 @@ public class ActorWidgetFeatureDrawer(
                     rect.Height = preview.ContentBoundsSize.Y;
                     slot.WorldPreviewBounds = rect;
 
-                    Vector2 screenMin = viewport.LocalToScreen(new Vector2(rect.X, rect.Y));
-                    Vector2 screenMax = viewport.LocalToScreen(new Vector2(rect.Right, rect.Bottom));
+                    var screenMin = viewport.LocalToScreen(new Vector2(rect.X, rect.Y));
+                    var screenMax = viewport.LocalToScreen(new Vector2(rect.Right, rect.Bottom));
                     drawList.AddImage(preview.TextureRef, screenMin, screenMax);
                 }
             }
@@ -280,25 +284,23 @@ public class ActorWidgetFeatureDrawer(
                 controls.Add(ctrl);
         }
 
-        int refW = Math.Clamp(widgetDef.ReferenceWidth, 16, 2048);
-        int refH = Math.Clamp(widgetDef.ReferenceHeight, 16, 2048);
+        var refW = Math.Clamp(widgetDef.ReferenceWidth, 16, 2048);
+        var refH = Math.Clamp(widgetDef.ReferenceHeight, 16, 2048);
         var screenRect = new Rect(0, 0, refW, refH);
 
-        float maxRight = 64f;
-        float maxBottom = 24f;
+        var maxRight = 64f;
+        var maxBottom = 24f;
 
         foreach (var root in controls)
         {
-            root.OnUpdate();
-            root.SyncVisual();
             root.UpdateControl(ImGui.GetIO().DeltaTime, screenRect, screenRect);
             var b = root.Visual.GlobalBounds;
             if (b.Right > maxRight) maxRight = b.Right;
             if (b.Bottom > maxBottom) maxBottom = b.Bottom;
         }
 
-        int targetW = Math.Clamp((int)MathF.Ceiling(maxRight) + 4, 16, refW);
-        int targetH = Math.Clamp((int)MathF.Ceiling(maxBottom) + 4, 16, refH);
+        var targetW = Math.Clamp((int)MathF.Ceiling(maxRight) + 4, 16, refW);
+        var targetH = Math.Clamp((int)MathF.Ceiling(maxBottom) + 4, 16, refH);
 
         var rt = new RenderTarget2D(graphicsDevice, targetW, targetH);
         var prevTargets = graphicsDevice.GetRenderTargets();

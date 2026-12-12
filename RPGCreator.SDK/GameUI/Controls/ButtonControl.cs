@@ -27,8 +27,8 @@ using RPGCreator.Shared.Types;
 
 namespace RPGCreator.SDK.GameUI.Controls;
 
-[TypeDiscriminator("rpgc", "gameUi_control", "button_control")]
-public partial class ButtonControl : BaseControl
+[EngineType("rpgc", "gameUi_control", "button_control")]
+public class ButtonControl : BaseControl
 {
     private TextControl _textControl;
 
@@ -96,7 +96,7 @@ public partial class ButtonControl : BaseControl
         RegisterPropertyDescriptor(_textControl.TextColorProperty);
     }
 
-    public override void OnUpdate()
+    public override void OnUpdate(in double elapsedTime)
     {
         
     }

@@ -7,7 +7,7 @@
       "TargetViewId": "rpgc://views/editor_window",
       "TargetBindId": "menu_item",
       "Data": {
-        "menu": "\uf019"
+        "menu": "Tools|Map Explorer"
       }
     }
   ]

@@ -64,7 +64,7 @@ public class ActorFeatureDrawerRegistry(IServiceProvider serviceProvider) : IAct
             return drawer.Draw(feature);
         }
 
-        // Fallback: Generic reflection inspector if the modder didn't provide a custom drawer
+        // Fallback: Generic reflection inspector if the feature didn't provide a custom drawer
         return DrawGenericFallback(feature);
     }
 

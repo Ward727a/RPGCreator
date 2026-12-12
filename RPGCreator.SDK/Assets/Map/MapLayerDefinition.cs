@@ -25,7 +25,7 @@ using Point = Microsoft.Xna.Framework.Point;
 
 namespace RPGCreator.SDK.Assets.Map;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "map_layer")]
+[EngineType("rpgc", "sdk", "definitions", "map_layer")]
 public class MapLayerDefinition
 {
     public string Name { get; set; } = string.Empty;

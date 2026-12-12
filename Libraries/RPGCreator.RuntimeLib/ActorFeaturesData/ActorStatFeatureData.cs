@@ -25,7 +25,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "stats")]
+[EngineType("rpgc", "sdk", "actor_features", "stats")]
 [ActorFeature("Stats", "Combat & RPG", "Gives the actor base attributes and resources (HP, MP, Strength, etc.).")]
 public class ActorStatsFeatureData : IActorFeatureData
 {

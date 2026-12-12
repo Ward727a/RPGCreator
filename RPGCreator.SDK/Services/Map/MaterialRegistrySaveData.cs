@@ -22,7 +22,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Services.Map;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "material_registry")]
+[EngineType("rpgc", "sdk", "definitions", "material_registry")]
 public class MaterialRegistrySaveData
 {
     public List<MaterialEntry> Materials { get; set; } = new();

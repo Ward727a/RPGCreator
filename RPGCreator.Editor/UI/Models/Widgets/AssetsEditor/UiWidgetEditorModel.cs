@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Hexa.NET.ImGui;
 using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.SDK.Assets.UI;
@@ -34,7 +35,13 @@ namespace RPGCreator.Editor.UI.Models.Widgets.AssetsEditor;
 public class UiWidgetEditorModel
 {
     public UiWidgetDefinition Widget { get; set; } = null!;
-    public bool IsDirty { get; set; }
+    public StrongBox<bool> SharedIsDirty = new(false);
+
+    public bool IsDirty
+    {
+        get => SharedIsDirty.Value;
+        set => SharedIsDirty.Value = value;
+    }
 
     public string Name = string.Empty;
     public string Description = string.Empty;

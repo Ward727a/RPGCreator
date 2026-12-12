@@ -8,7 +8,8 @@
       "TargetBindId": "SettingSection",
       "Data": {
         "UniqueName": "project_setting",
-        "DisplayName": "Project Settings"
+        "DisplayName": "Project Settings",
+        "WantedPosition": 1
       }
     },
     {

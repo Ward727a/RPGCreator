@@ -176,6 +176,7 @@ public abstract class BaseControl
     public EditableControlPropertyDescriptor<ESizeUnitType> SizeYUnitProperty { get; protected set; }
     public EditableControlPropertyDescriptor<bool> IsHitTestVisibleProperty { get; protected set; }
     public EditableControlPropertyDescriptor<bool> ClipHitTestToBoundsProperty { get; protected set; }
+    public EditableControlPropertyDescriptor<bool> ClipContentsProperty { get; protected set; }
     
     #endregion
 
@@ -396,6 +397,17 @@ public abstract class BaseControl
             "Appearance".ToPipedPath().Extend("Size"), "Define the unit type for the Y coordinate of the element's size.",
             u => { Visual.HeightUnit = u; }));
         
+        // CLIPPING - PROPERTIES
+        ClipContentsProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<bool>(
+            "Clip contents",
+            () => Visual.ClipChildrenToBounds,
+            "Appearance".ToPipedPath(),
+            "If enabled, child controls that extend outside this panel's bounds will be visually cropped.",
+            v =>
+            {
+                Visual.ClipChildrenToBounds = v;
+            }));
+        
         // COMPORTMENT MOUSE - PROPERTIES
         IsHitTestVisibleProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<bool>("Is mouse clickable", () => IsHitTestVisible,
             "Comportment".ToPipedPath().Extend("Mouse"), "Define if the element can receive mouse click.",
@@ -403,6 +415,8 @@ public abstract class BaseControl
         ClipHitTestToBoundsProperty = RegisterPropertyDescriptor(new EditableControlPropertyDescriptor<bool>("Can click outside bounds", () => ClipHitTestToBounds,
             "Comportment".ToPipedPath().Extend("Mouse"), "Define if the children of this element can receive mouse click even if they are outside the bounds of this element.",
             b => ClipHitTestToBounds = !b));
+        
+        // COMPONENT VISUAL - PROPERTIES
         PropertyDescriptorsExposed?.Invoke();
     }
     
@@ -433,7 +447,8 @@ public abstract class BaseControl
     /// <summary>
     /// Update the control's state (e.g., handle animations, update properties, etc.) before the visual is updated and drawn. This method is called every frame and should contain any logic that needs to be processed regularly for the control.
     /// </summary>
-    public abstract void OnUpdate();
+    /// <param name="elapsedTime"></param>
+    public abstract void OnUpdate(in double elapsedTime);
 
     /// <summary>
     /// Synchronise the visual state (if for example the control has properties that affect the visual, such as a button's pressed state) before the visual is updated and drawn.
@@ -442,7 +457,7 @@ public abstract class BaseControl
 
     public virtual void UpdateControl(double elapsedTime, Rect parentBounds, Rect screenBounds)
     {
-        OnUpdate();
+        OnUpdate(in elapsedTime);
 
         SyncVisual();
 

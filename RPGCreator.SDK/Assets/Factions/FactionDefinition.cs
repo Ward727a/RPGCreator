@@ -23,7 +23,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Assets.Factions;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "faction")]
+[EngineType("rpgc", "sdk", "definitions", "faction")]
 [AssetType("factions", "rfact")]
 public class FactionDefinition : IAssetDto
 {

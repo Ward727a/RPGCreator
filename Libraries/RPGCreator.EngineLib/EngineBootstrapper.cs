@@ -106,7 +106,7 @@ public static class EngineBootstrapper
         services.AddSingleton<IAttributeScanner, AttributeScanner>();
         services.AddSingleton<IAttributeHandler<AssetTypeAttribute>, AssetTypeAttributeHandler>();
         services.AddSingleton<IAttributeHandler<LayerTypeAttribute>, LayerTypeAttributeHandler>();
-        services.AddSingleton<IAttributeHandler<TypeDiscriminatorAttribute>, TypeDiscriminatorAttributeHandler>();
+        services.AddSingleton<IAttributeHandler<EngineTypeAttribute>, TypeDiscriminatorAttributeHandler>();
         services.AddSingleton<IAttributeHandler<ToolLogicAttribute>, ToolLogicAttributeHandler>();
         services.AddSingleton<IAttributeHandler<ToolAttribute>, ToolAttributeHandler>();
         services.AddSingleton<IAttributeHandler<PipelineStepAttribute>, PipelineStepAttributeHandler>();

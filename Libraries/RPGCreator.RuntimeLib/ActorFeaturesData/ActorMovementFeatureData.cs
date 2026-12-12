@@ -27,7 +27,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "movement")]
+[EngineType("rpgc", "sdk", "actor_features", "movement")]
 [ActorFeature("Movement", "Locomotion", "Allows the actor to move and run across the map.")]
 public class ActorMovementFeatureData : IActorFeatureData
 {

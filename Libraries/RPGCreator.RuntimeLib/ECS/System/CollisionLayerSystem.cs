@@ -28,6 +28,7 @@ using RPGCreator.Editor.ECS.Components;
 using RPGCreator.Editor.ECS.Flags;
 using RPGCreator.RuntimeLib.ECS.Components;
 using RPGCreator.SDK.Assets.Tileset;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
 using RPGCreator.SDK.Scenes;
@@ -37,6 +38,14 @@ using RPGCreator.Shared.Enums;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/collision_layer",
+    "Map & Tileset Collisions",
+    ISceneSimulation.SystemPhase.Rendering,
+    "Builds the map collision grid from tilesets and collision layers so walls and obstacles block movement.",
+    "Physics & Collisions",
+    isCore: true,
+    disableWarning: "If disabled, walls and obstacles will no longer block the player or NPCs, and collision overlays won't show in the editor.")]
 public class CollisionLayerSystem(
     World world,
     CommandBuffer commandBuffer,

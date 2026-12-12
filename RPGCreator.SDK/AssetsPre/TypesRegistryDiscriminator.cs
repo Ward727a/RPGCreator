@@ -38,6 +38,7 @@ public class TypesRegistryDiscriminator : ITypesRegistry
         { "rpgc://sdk/common/ushort", typeof(ushort)},
         { "rpgc://sdk/common/char", typeof(char)},
         { "rpgc://sdk/common/vector2", typeof(Vector2)},
+        { "rpgc://sdk/common/vector3", typeof(Vector3)},
         { "rpgc://sdk/common/observable_collection/1", typeof(ObservableCollection<>)},
         { "rpgc://sdk/common/list", typeof(List<>)},
         { "rpgc://sdk/common/tuple/1", typeof(ValueTuple<>)},

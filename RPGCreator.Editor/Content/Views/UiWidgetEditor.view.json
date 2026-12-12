@@ -1,5 +1,16 @@
 ﻿{
   "ViewId": "rpgc://views/asset_editor/ui_widget_editor",
   "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.AssetsEditor.UiWidgetEditor",
-  "Name": "UI Widget Editor"
+  "Name": "UI Widget Editor",
+  "DeclareBinders": [
+    {
+      "BindId": "property_drawer",
+      "DataTemplates": [
+        {
+          "Name": "urn_type",
+          "Type": "rpgc://sdk/types/urn"
+        }
+      ]
+    }
+  ]
 }

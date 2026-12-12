@@ -20,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Hexa.NET.ImGui;
 using RPGCreator.SDK.Modules.Editor.Ui;
 
@@ -36,6 +37,8 @@ public static class ImModal
         public string Title { get; set; } = string.Empty;
         public required Action DrawContent { get; set; }
         public Action? OnClose { get; set; }
+        public Vector2 Size { get; set; } = new Vector2(600, 400);
+        public ImGuiCond Cond { get; set; } = ImGuiCond.FirstUseEver;
         
         public bool CloseRequested { get; set; }
         public bool IsOpen { get; set; } = true;
@@ -46,7 +49,7 @@ public static class ImModal
     private static readonly List<ImModalInstance> _modalInstances = [];
     private static readonly List<ImModalInstance> _modalInstancesToRemove = [];
 
-    public static void Show(string title, Action drawContent, bool showCloseButton = true, Action? onClose = null)
+    public static void Show(string title, Action drawContent, bool showCloseButton = true, Action? onClose = null, Vector2 size = default, ImGuiCond cond = ImGuiCond.FirstUseEver)
     {
         _modalInstances.Add(new ImModalInstance
         {
@@ -54,7 +57,9 @@ public static class ImModal
             DrawContent = drawContent,
             IsOpenRequested = true,
             ShowCloseButton = showCloseButton,
-            OnClose = onClose
+            OnClose = onClose,
+            Size = size,
+            Cond = cond
         });
     }
 
@@ -86,6 +91,7 @@ public static class ImModal
 
             bool isOpen = modal.IsOpen;
 
+            ImGui.SetNextWindowSize(modal.Size, modal.Cond);
             var began = modal.ShowCloseButton
                 ? ImGui.BeginPopupModal(modal.Title, ref isOpen)
                 : ImGui.BeginPopupModal(modal.Title);

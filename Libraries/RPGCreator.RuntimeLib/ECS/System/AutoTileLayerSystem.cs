@@ -26,6 +26,7 @@ using Microsoft.Xna.Framework.Graphics;
 using RPGCreator.Editor.ECS.Components;
 using RPGCreator.Editor.ECS.Flags;
 using RPGCreator.SDK.Assets.AutoTiles;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
 using RPGCreator.SDK.Scenes;
@@ -35,6 +36,14 @@ using SpriteEffects = Microsoft.Xna.Framework.Graphics.SpriteEffects;
 namespace RPGCreator.RuntimeLib.ECS.System;
 
 // ReSharper disable once ClassNeverInstantiated.Global
+[EcsSystem(
+    "rpgc://ecs_system/autotile_layer",
+    "AutoTile Layer Rendering",
+    ISceneSimulation.SystemPhase.Rendering,
+    "Automatically connects and draws terrain AutoTiles (water, roads, walls, borders) on the map.",
+    "Rendering",
+    isCore: true,
+    disableWarning: "If disabled, all AutoTile terrain layers on your maps will become invisible.")]
 public class AutoTileLayerSystem(World world, CommandBuffer commandBuffer, ISceneRender sceneRender, GraphicsDevice graphicsDevice)
     : RpgcBaseSystem(world, commandBuffer, sceneRender)
 {

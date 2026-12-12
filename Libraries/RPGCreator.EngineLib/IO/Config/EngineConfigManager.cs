@@ -25,6 +25,7 @@ using RPGCreator.SDK;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.IO.Config;
 using RPGCreator.SDK.Mediator.Messages;
+using RPGCreator.SDK.Serializer;
 using RPGCreator.SDK.Services.EngineService;
 using RPGCreator.Shared.Attributes;
 using RPGCreator.Shared.Enums;
@@ -39,7 +40,8 @@ public class EngineConfigManager : IEngineConfig
     
     private readonly IScheduler _scheduler;
     private readonly IMediator _mediator;
-    
+    private readonly ISerializerService _serializerService;
+
     private Ulid _autoSaveTaskId = Ulid.Empty;
     
     public EngineConfigData Global { get; private set; } = new();
@@ -48,10 +50,11 @@ public class EngineConfigManager : IEngineConfig
     public bool IsGlobalDirty { get; set; }
     public bool IsLocalDirty { get; set; }
 
-    public EngineConfigManager(IScheduler scheduler, IMediator mediator)
+    public EngineConfigManager(IScheduler scheduler, IMediator mediator, ISerializerService serializerService)
     {
         _scheduler = scheduler;
         _mediator = mediator;
+        _serializerService = serializerService;
     }
 
     public async Task LoadGlobalAsync()
@@ -78,8 +81,8 @@ public class EngineConfigManager : IEngineConfig
 
     public async Task SaveGlobalAsync()
     {
-        var json = JsonSerializer.Serialize(Global, new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(_globalConfigPath, json);
+        _serializerService.Serialize(Global, out var data);
+        await File.WriteAllTextAsync(_globalConfigPath, data);
         IsGlobalDirty = false;
     }
 
@@ -96,8 +99,15 @@ public class EngineConfigManager : IEngineConfig
         {
             try
             {
-                var json = await File.ReadAllTextAsync(_localConfigPath);
-                Local = JsonSerializer.Deserialize<LocalConfigData>(json) ?? new();
+                if (_serializerService.DeserializeFrom(_localConfigPath, out LocalConfigData? data))
+                {
+                    Local = data;
+                }
+                else
+                {
+                    Logger.Error("Failed to deserialize local config data");
+                    Local = new LocalConfigData();
+                }
             }
             catch (Exception)
             {
@@ -115,8 +125,8 @@ public class EngineConfigManager : IEngineConfig
     {
         if (Local == null || _localConfigPath == null) return;
 
-        var json = JsonSerializer.Serialize(Local, new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(_localConfigPath, json);
+        _serializerService.Serialize(Local, out var data);
+        await File.WriteAllTextAsync(_localConfigPath, data);
         IsLocalDirty = false;
         
         await _mediator.Publish(new ConfigMessage.ConfigSaved());

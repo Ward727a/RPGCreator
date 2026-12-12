@@ -76,6 +76,14 @@ public static class ImGuiExt
     extension(ImGui)
     {
 
+        public static bool ButtonIcon(string icon, Vector2 size = default)
+        {
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(2f, 2f));
+            var pressed = ImGui.Button(icon, size);
+            ImGui.PopStyleVar();
+            return pressed;
+        }
+        
         public static unsafe void TextEllipsis(string text, float maxWidth = 0f)
         {
             var availWidth = maxWidth > 0f ? maxWidth : ImGui.GetContentRegionAvail().X;

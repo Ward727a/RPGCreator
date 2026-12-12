@@ -78,7 +78,6 @@ public class ProjectInfoSettings(
         if (_projectMetaData == null)
         {
          ImGui.TextDisabled("No project is currently loaded.");
-         ImGui.End();
          return;
         }
 
@@ -87,8 +86,7 @@ public class ProjectInfoSettings(
             SaveProjectMeta(_projectMetaData);
         }
 
-        float footerHeight = ImGui.CalcButtonSize("Save Settings").Y + ImGui.GetStyle().FramePadding.Y * 3f;
-        ImGui.BeginChild("##ProjectSettingsScroll", new Vector2(0, -footerHeight));
+        ImGui.BeginChild("##ProjectSettingsScroll", new Vector2(0));
 
         ImGui.SeparatorText("General Information");
 

@@ -1,0 +1,25 @@
+﻿{
+  "ViewId": "rpgc://views/settings/ecs_system_settings",
+  "TargetClass": "RPGCreator.Editor.UI.Views.Widgets.Settings.EcsSystemSettings",
+  "Name": "ECS System Setting",
+  "Binders": [
+    {
+      "TargetViewId": "rpgc://views/project_settings",
+      "TargetBindId": "SettingSection",
+      "Data": {
+        "UniqueName": "game_setting",
+        "DisplayName": "Game Settings"
+      }
+    },
+    {
+      "TargetViewId": "rpgc://views/project_settings",
+      "TargetBindId": "SettingSection",
+      "Data": {
+        "UniqueName": "ecs_system_setting_info",
+        "DisplayName": "ECS System",
+        "ParentUniqueName": "game_setting",
+        "WantedPosition": 1
+      }
+    }
+  ]
+}

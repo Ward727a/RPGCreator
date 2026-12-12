@@ -55,7 +55,7 @@ public class NpcPatrolWaypoint
     public ActorDirection FacingOnArrival { get; set; } = ActorDirection.Down;
 }
 
-[TypeDiscriminator("rpgc","sdk","actor_features","ai_movement")]
+[EngineType("rpgc","sdk","actor_features","ai_movement")]
 [ActorFeature("AI Movement & Patrol", "AI", "Configures autonomous NPC movement: Patrol waypoints, Wander zone, or Follow target.")]
 public class ActorAiMovementFeatureData : IActorFeatureData
 {

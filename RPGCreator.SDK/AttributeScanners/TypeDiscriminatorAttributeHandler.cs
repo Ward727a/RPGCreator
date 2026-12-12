@@ -24,11 +24,11 @@ using RPGCreator.Shared.Interfaces;
 
 namespace RPGCreator.SDK.AttributeScanners;
 
-[EngineService(typeof(IAttributeHandler<TypeDiscriminatorAttribute>))]
+[EngineService(typeof(IAttributeHandler<EngineTypeAttribute>))]
 public class TypeDiscriminatorAttributeHandler(ITypesRegistry typesRegistry)
-    : IAttributeHandler<TypeDiscriminatorAttribute>
+    : IAttributeHandler<EngineTypeAttribute>
 {
-    public void Handle(Type type, TypeDiscriminatorAttribute attribute)
+    public void Handle(Type type, EngineTypeAttribute attribute)
     {
         typesRegistry.RegisterMapping(attribute.Urn, type);
     }

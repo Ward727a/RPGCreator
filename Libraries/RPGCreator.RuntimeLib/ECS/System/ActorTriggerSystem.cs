@@ -26,6 +26,7 @@ using Microsoft.Xna.Framework;
 using RPGCreator.RuntimeLib.ActorFeaturesData;
 using RPGCreator.RuntimeLib.ECS.Components.Actor;
 using RPGCreator.SDK.Assets.Actors;
+using RPGCreator.SDK.Attributes;
 using RPGCreator.SDK.ECS;
 using RPGCreator.SDK.ECS.Components;
 using RPGCreator.SDK.GameUI.Events.Actions;
@@ -42,6 +43,14 @@ using Vector2 = System.Numerics.Vector2;
 
 namespace RPGCreator.RuntimeLib.ECS.System;
 
+[EcsSystem(
+    "rpgc://ecs_system/actor_trigger",
+    "Interaction & Trigger Zones",
+    ISceneSimulation.SystemPhase.Logic,
+    "Detects when the player enters a zone or presses the Interact key in front of an NPC, chest, or door.",
+    "Gameplay",
+    isCore: false,
+    disableWarning: "If disabled, OnEnter, OnExit, and OnInteract zones on NPCs and objects will stop triggering events.")]
 public class ActorTriggerSystem(
     World world,
     CommandBuffer commandBuffer,

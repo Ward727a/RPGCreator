@@ -27,6 +27,7 @@ public class LocalConfigData
 {
     public AutoSaveSettings AutoSave { get; init; } = new();
     public LocalBlueprintSettings Blueprints { get; init; } = new();
+    public EcsSystemSettings EcsSystems { get; init; } = new();
     
     [JsonExtensionData]
     public Dictionary<string, JsonElement> PluginData { get; init; } = new();

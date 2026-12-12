@@ -23,7 +23,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Assets.Blueprints;
 
-[TypeDiscriminator("rpgc", "sdk", "definitions", "blueprint")]
+[EngineType("rpgc", "sdk", "definitions", "blueprint")]
 [AssetType("blueprints", "rbp")]
 public class BlueprintAssetDefinition : IAssetDto
 {

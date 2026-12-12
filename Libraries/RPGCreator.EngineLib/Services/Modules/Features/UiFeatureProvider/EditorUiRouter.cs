@@ -43,9 +43,9 @@ public class EditorUiRouter(EditorUiRegistry editorUiRegistry, IServiceProvider 
     /// A <see cref="Result{IEditorUiBindableView}"/> that contains the activated view instance if successful,
     /// or an error message if the view could not be found or instantiated.
     /// </returns>
-    public Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null)
+    public Result<IEditorUiBindableView> ActivateView(URN viewId, object? args = null, bool forceNewInstance = false)
     {
-        if (_activeInstances.TryGetValue(viewId, out var existingView))
+        if (_activeInstances.TryGetValue(viewId, out var existingView) && !forceNewInstance)
         {
             existingView.OnActivate(args);
             return Result<IEditorUiBindableView>.Success(existingView);

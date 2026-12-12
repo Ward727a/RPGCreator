@@ -75,7 +75,7 @@ public struct ActorTriggerComponent
     public HashSet<Entity>[] ActiveOverlapsPerZone;
 }
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "trigger_zones")]
+[EngineType("rpgc", "sdk", "actor_features", "trigger_zones")]
 [ActorFeature("Trigger & Interaction Zones", "Events", "Passable detection and interaction boxes around the actor that execute Actions or Blueprints.")]
 public class ActorTriggerFeatureData : IActorFeatureData
 {

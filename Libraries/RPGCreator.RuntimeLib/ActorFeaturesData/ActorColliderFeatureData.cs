@@ -26,7 +26,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "collider")]
+[EngineType("rpgc", "sdk", "actor_features", "collider")]
 [ActorFeature("Collider", "Collision", "Allows the actor to collide with other actors and objects.")]
 public class ActorColliderFeatureData : IActorFeatureData
 {

@@ -23,7 +23,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Resources;
 
-[TypeDiscriminator("rpgc","sdk","resource/meta/image")]
+[EngineType("rpgc","sdk","resource/meta/image")]
 public class ResourceImageMeta
 {
     public Point ImageSize { get; init; }

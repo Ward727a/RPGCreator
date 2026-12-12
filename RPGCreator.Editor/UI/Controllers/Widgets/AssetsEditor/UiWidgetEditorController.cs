@@ -400,11 +400,4 @@ public class UiWidgetEditorController(
         return count;
     }
     
-    public List<RPGCreator.SDK.Assets.Blueprints.BlueprintAssetDefinition> GetAllSharedBlueprints()
-    {
-        var list = new List<RPGCreator.SDK.Assets.Blueprints.BlueprintAssetDefinition>();
-        foreach (var id in assetManager.ListAssets<RPGCreator.SDK.Assets.Blueprints.BlueprintAssetDefinition>())
-            assetManager.GetAsset<RPGCreator.SDK.Assets.Blueprints.BlueprintAssetDefinition>(id).OnSuccess(list.Add);
-        return list;
-    }
 }

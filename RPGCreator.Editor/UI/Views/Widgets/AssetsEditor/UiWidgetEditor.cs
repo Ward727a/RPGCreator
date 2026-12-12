@@ -19,13 +19,16 @@
 // For urgent inquiries, sending both an email and a message on Discord is highly recommended for a quicker response.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Hexa.NET.ImGui;
 using RPGCreator.Editor.ImGuiLib;
 using RPGCreator.Editor.UI.Controllers.Widgets.AssetsEditor;
 using RPGCreator.Editor.UI.Models.Widgets.AssetsEditor;
 using RPGCreator.SDK.Assets.UI;
+using RPGCreator.SDK.AssetsPre;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.GameUI;
 using RPGCreator.SDK.GameUI.Controls;
@@ -42,15 +45,30 @@ public class UiWidgetEditor(
     IEditorViewContext context,
     EditorViewDefinition definition,
     UiWidgetEditorController controller,
-    IDynamicVariableRegistry dynamicVariableRegistry)
+    IDynamicVariableRegistry dynamicVariableRegistry,
+    ITypesRegistry typesRegistry)
     : ComplexEditorUiWindowBase<UiWidgetEditorController>(context, definition, controller)
 {
+
+    public sealed class UiWidgetEditorPropertyContext(StrongBox<bool> isDirty, ControlPropertyDescriptor propertyDescriptor)
+    {
+        public bool IsDirty
+        {
+            get => isDirty.Value;
+            set => isDirty.Value = value;
+        }
+        public readonly ControlPropertyDescriptor PropertyDescriptor = propertyDescriptor;
+    }
+    
     private const string DragDropPaletteType = "DND_PALETTE_CONTROL_TYPE";
     private const string DragDropHierarchyType = "DND_HIERARCHY_REPARENT";
 
-    private Type? _draggedPaletteControlType = null;
-    private BaseControl? _draggedHierarchyControl = null;
-    private (BaseControl Child, BaseControl? NewParent)? _pendingReparent = null;
+    private Type? _draggedPaletteControlType;
+    private BaseControl? _draggedHierarchyControl;
+    private (BaseControl Child, BaseControl? NewParent)? _pendingReparent;
+
+    private static readonly StringName PROPERTY_DRAWER_ID = "property_drawer";
+    private Dictionary<Type, URN> _propertyDrawers = new();
     
     private EditableControlPropertyDescriptor? _activeTextModalDescriptor;
 
@@ -64,6 +82,35 @@ public class UiWidgetEditor(
         }
 
         Controller.Setup(widget);
+        _cachedDrawers.Clear();
+    }
+
+    protected override void OnChildBound(BoundChild child, StringName bindId)
+    {
+        if (bindId != PROPERTY_DRAWER_ID)
+            return;
+
+        var hasUrnType = child.Payload.TryGet("urn_type", out URN urnType);
+
+        if (hasUrnType)
+        {
+            var resType = typesRegistry.GetType(urnType);
+
+            if (resType.IsFailure)
+            {
+                Logger.Error("Failed to get type for URN: {0}", urnType);
+                return;
+            }
+            
+            var type = resType.Value;
+
+            if (_propertyDrawers.TryGetValue(type, out var drawer))
+            {
+                Logger.Warning("Replacing property drawer for type {0} from {1} to {2}", type, drawer, child.ViewId);
+            }
+
+            _propertyDrawers[type] = child.ViewId;
+        }
     }
 
     protected override void OnClosed()
@@ -130,10 +177,10 @@ public class UiWidgetEditor(
         ImGui.TextDisabled("Recent Controls (Max 5):");
 
         var recentTypes = Controller.Model.RecentControlTypes;
-        for (int i = 0; i < recentTypes.Count; i++)
+        for (var i = 0; i < recentTypes.Count; i++)
         {
             var controlType = recentTypes[i];
-            string displayName = Controller.GetControlDisplayName(controlType);
+            var displayName = Controller.GetControlDisplayName(controlType);
 
             ImGui.PushID(i);
 
@@ -145,7 +192,7 @@ public class UiWidgetEditor(
             if (ImGui.BeginDragDropSource(ImGuiDragDropFlags.None))
             {
                 _draggedPaletteControlType = controlType;
-                int dummy = i;
+                var dummy = i;
                 ImGui.SetDragDropPayload(DragDropPaletteType, &dummy, sizeof(int));
                 ImGui.Text($"Drop '{displayName}' onto Canvas");
                 ImGui.EndDragDropSource();
@@ -165,7 +212,7 @@ public class UiWidgetEditor(
 
         if (ImGui.BeginDragDropTarget())
         {
-            ImGuiPayloadPtr payload = ImGui.AcceptDragDropPayload(DragDropHierarchyType);
+            var payload = ImGui.AcceptDragDropPayload(DragDropHierarchyType);
             if (payload.Handle != null && _draggedHierarchyControl != null)
             {
                 _pendingReparent = (_draggedHierarchyControl, null);
@@ -174,7 +221,7 @@ public class UiWidgetEditor(
             ImGui.EndDragDropTarget();
         }
 
-        for (int i = 0; i < Controller.Model.RootControls.Count; i++)
+        for (var i = 0; i < Controller.Model.RootControls.Count; i++)
         {
             DrawControlHierarchyNode(Controller.Model.RootControls[i], i);
         }
@@ -200,7 +247,7 @@ public class UiWidgetEditor(
             ImGui.Separator();
 
             var allControls = Controller.GetAllAvailableControls();
-            string query = Controller.Model.ControlBrowserSearchQuery;
+            var query = Controller.Model.ControlBrowserSearchQuery;
 
             if (ImGui.BeginTable("##AllControlsBrowserTable", 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY, new Vector2(480f, 300f)))
             {
@@ -242,13 +289,13 @@ public class UiWidgetEditor(
 
         var visibleChildren = control.Children.Where(c => !c.IsInternal).ToList();
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.SpanAvailWidth;
+        var flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.SpanAvailWidth;
         if (Controller.Model.SelectedControl == control)
             flags |= ImGuiTreeNodeFlags.Selected;
         if (visibleChildren.Count == 0)
             flags |= ImGuiTreeNodeFlags.Leaf;
 
-        bool opened = ImGui.TreeNodeEx($"{control.Name} ({control.DisplayControlName})###Node", flags);
+        var opened = ImGui.TreeNodeEx($"{control.Name} ({control.DisplayControlName})###Node", flags);
 
         if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
         {
@@ -258,7 +305,7 @@ public class UiWidgetEditor(
         if (ImGui.BeginDragDropSource(ImGuiDragDropFlags.None))
         {
             _draggedHierarchyControl = control;
-            int dummy = 1;
+            var dummy = 1;
             ImGui.SetDragDropPayload(DragDropHierarchyType, &dummy, sizeof(int));
             ImGui.Text($"Move '{control.Name}' into...");
             ImGui.EndDragDropSource();
@@ -266,7 +313,7 @@ public class UiWidgetEditor(
 
         if (ImGui.BeginDragDropTarget())
         {
-            ImGuiPayloadPtr payload = ImGui.AcceptDragDropPayload(DragDropHierarchyType);
+            var payload = ImGui.AcceptDragDropPayload(DragDropHierarchyType);
             if (payload.Handle != null && _draggedHierarchyControl != null && _draggedHierarchyControl != control)
             {
                 _pendingReparent = (_draggedHierarchyControl, control);
@@ -277,7 +324,7 @@ public class UiWidgetEditor(
 
         if (opened)
         {
-            for (int i = 0; i < visibleChildren.Count; i++)
+            for (var i = 0; i < visibleChildren.Count; i++)
             {
                 DrawControlHierarchyNode(visibleChildren[i], i);
             }
@@ -290,12 +337,16 @@ public class UiWidgetEditor(
     private unsafe void DrawRenderTargetCanvasColumn()
     {
         ImGui.AlignTextToFramePadding();
+        
         ImGui.Text($"Resolution: {Controller.Model.ReferenceWidth}x{Controller.Model.ReferenceHeight}");
         ImGui.SameLine(0f, 16f);
+        
         ImGui.Checkbox("Show Grid", ref Controller.Model.ShowGrid);
         ImGui.SameLine(0f, 12f);
+        
         ImGui.Checkbox("Snap to Grid", ref Controller.Model.SnapToGrid);
         ImGui.SameLine(0f, 8f);
+        
         ImGui.SetNextItemWidth(100f);
         if (ImGui.InputInt("px##GridSize", ref Controller.Model.GridSize, 4, 8))
         {
@@ -307,14 +358,14 @@ public class UiWidgetEditor(
         var availRegion = ImGui.GetContentRegionAvail();
         var viewportTopLeft = ImGui.GetCursorScreenPos();
 
-        float refW = Math.Max(16f, Controller.Model.ReferenceWidth);
-        float refH = Math.Max(16f, Controller.Model.ReferenceHeight);
+        var refW = Math.Max(16f, Controller.Model.ReferenceWidth);
+        var refH = Math.Max(16f, Controller.Model.ReferenceHeight);
 
-        float scale = Math.Min((availRegion.X - 20f) / refW, (availRegion.Y - 20f) / refH);
+        var scale = Math.Min((availRegion.X - 20f) / refW, (availRegion.Y - 20f) / refH);
         scale = Math.Clamp(scale, 0.05f, 2.0f);
 
         Vector2 scaledCanvasSize = new(refW * scale, refH * scale);
-        Vector2 canvasOrigin = viewportTopLeft + (availRegion - scaledCanvasSize) * 0.5f;
+        var canvasOrigin = viewportTopLeft + (availRegion - scaledCanvasSize) * 0.5f;
 
         ImGui.SetCursorScreenPos(canvasOrigin);
         if (Controller.Model.CanvasTextureRef.HasValue)
@@ -324,15 +375,15 @@ public class UiWidgetEditor(
 
         ImGui.SetCursorScreenPos(canvasOrigin);
         ImGui.InvisibleButton("##CanvasInteractionSurface", scaledCanvasSize);
-        bool isCanvasHovered = ImGui.IsItemHovered();
+        var isCanvasHovered = ImGui.IsItemHovered();
 
         // Accept Drop from Recent Controls Palette onto the Canvas
         if (ImGui.BeginDragDropTarget())
         {
-            ImGuiPayloadPtr payload = ImGui.AcceptDragDropPayload(DragDropPaletteType);
+            var payload = ImGui.AcceptDragDropPayload(DragDropPaletteType);
             if (payload.Handle != null && _draggedPaletteControlType != null)
             {
-                Vector2 mouseCanvasPos = (ImGui.GetMousePos() - canvasOrigin) / scale;
+                var mouseCanvasPos = (ImGui.GetMousePos() - canvasOrigin) / scale;
                 Controller.CreateAndAddControl(_draggedPaletteControlType, mouseCanvasPos, Controller.Model.SelectedControl);
                 _draggedPaletteControlType = null;
             }
@@ -355,42 +406,42 @@ public class UiWidgetEditor(
 
     private static void DrawGridOverlay(ImDrawListPtr drawList, Vector2 origin, Vector2 scaledSize, float refW, float refH, float scale, int gridSize)
     {
-        uint gridColor = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.08f));
-        float step = gridSize * scale;
+        var gridColor = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.08f));
+        var step = gridSize * scale;
         if (step < 4f) return;
 
         for (float x = gridSize; x < refW; x += gridSize)
         {
-            float sx = origin.X + x * scale;
+            var sx = origin.X + x * scale;
             drawList.AddLine(new Vector2(sx, origin.Y), new Vector2(sx, origin.Y + scaledSize.Y), gridColor);
         }
 
         for (float y = gridSize; y < refH; y += gridSize)
         {
-            float sy = origin.Y + y * scale;
+            var sy = origin.Y + y * scale;
             drawList.AddLine(new Vector2(origin.X, sy), new Vector2(origin.X + scaledSize.X, sy), gridColor);
         }
     }
 
     private void HandleCanvasInteraction(ImDrawListPtr drawList, Vector2 canvasOrigin, float scale, bool isCanvasHovered)
     {
-        Vector2 mousePos = ImGui.GetMousePos();
-        Vector2 mouseCanvasPos = (mousePos - canvasOrigin) / scale;
+        var mousePos = ImGui.GetMousePos();
+        var mouseCanvasPos = (mousePos - canvasOrigin) / scale;
 
         var selected = Controller.Model.SelectedControl;
-        bool overResizeHandle = false;
+        var overResizeHandle = false;
 
         if (selected != null)
         {
             var globalBounds = selected.Visual.GlobalBounds;
-            Vector2 selMin = canvasOrigin + globalBounds.Position * scale;
-            Vector2 selMax = selMin + globalBounds.Size * scale;
+            var selMin = canvasOrigin + globalBounds.Position * scale;
+            var selMax = selMin + globalBounds.Size * scale;
 
-            uint gizmoColor = ImGui.GetColorU32(new Vector4(0.25f, 0.65f, 1.0f, 1.0f));
+            var gizmoColor = ImGui.GetColorU32(new Vector4(0.25f, 0.65f, 1.0f, 1.0f));
             drawList.AddRect(selMin, selMax, gizmoColor, 0f, ImDrawFlags.None, 2.0f);
 
-            Vector2 handleMin = selMax - new Vector2(7f, 7f);
-            Vector2 handleMax = selMax + new Vector2(5f, 5f);
+            var handleMin = selMax - new Vector2(7f, 7f);
+            var handleMax = selMax + new Vector2(5f, 5f);
             drawList.AddRectFilled(handleMin, handleMax, gizmoColor);
 
             overResizeHandle =
@@ -414,27 +465,35 @@ public class UiWidgetEditor(
 
         if (Controller.Model.IsResizingControl && selected != null)
         {
-            Vector2 delta = mouseCanvasPos - Controller.Model.DragStartMouseCanvasPos;
-            Vector2 rawSize = Controller.Model.DragStartControlPosOrSize + delta;
-            Vector2 snappedSize = Controller.SnapVectorIfEnabled(rawSize);
+            var delta = mouseCanvasPos - Controller.Model.DragStartMouseCanvasPos;
+            
+            if(delta.Length() == 0)
+                return;
+            
+            var rawSize = Controller.Model.DragStartControlPosOrSize + delta;
+            var snappedSize = Controller.SnapVectorIfEnabled(rawSize);
 
             selected.SizeXUnitProperty.Set(ESizeUnitType.Pixels);
             selected.SizeYUnitProperty.Set(ESizeUnitType.Pixels);
             selected.SizeProperty.Set(new Vector2(MathF.Max(8f, snappedSize.X), MathF.Max(8f, snappedSize.Y)));
             Controller.Model.IsDirty = true;
+            Logger.Debug("Set to dirty due to resize");
             return;
         }
 
         if (Controller.Model.IsDraggingControl && selected != null)
         {
-            Vector2 delta = mouseCanvasPos - Controller.Model.DragStartMouseCanvasPos;
-            Vector2 rawPos = Controller.Model.DragStartControlPosOrSize + delta;
-            Vector2 snappedPos = Controller.SnapVectorIfEnabled(rawPos);
+            var delta = mouseCanvasPos - Controller.Model.DragStartMouseCanvasPos;
+            if(delta.Length() == 0)
+                return;
+            var rawPos = Controller.Model.DragStartControlPosOrSize + delta;
+            var snappedPos = Controller.SnapVectorIfEnabled(rawPos);
 
             selected.PositionXUnitProperty.Set(EPositionUnitType.Pixels);
             selected.PositionYUnitProperty.Set(EPositionUnitType.Pixels);
             selected.PositionProperty.Set(snappedPos);
             Controller.Model.IsDirty = true;
+            Logger.Debug("Set to dirty due to dragging");
             return;
         }
 
@@ -458,13 +517,22 @@ public class UiWidgetEditor(
         }
     }
 
+    private BaseControl? _propertyShownFor = null;
+    
     private void DrawRealControlInspectorColumn()
     {
         ImGui.BeginChild("##RealInspectorScroll", new Vector2(0, -_footerHeight));
 
         var selected = Controller.Model.SelectedControl;
+        
         if (selected != null)
         {
+            if (selected != _propertyShownFor)
+            {
+                _propertyShownFor = selected;
+                _cachedDrawers.Clear();
+            }
+            
             ImGui.SeparatorText($"{selected.DisplayControlName} Properties");
 
             if (ImGui.Button("Delete Control", ImGuiExt.ButtonType.Error))
@@ -500,7 +568,7 @@ public class UiWidgetEditor(
             {
                 ImGui.PushID($"Evt_{evt.Category}_{evt.Name}");
 
-                string currentActionName = evt.Action?.Name ?? "None";
+                var currentActionName = evt.Action?.Name ?? "None";
                 if (ImGui.BeginCombo(evt.Name, currentActionName))
                 {
                     if (ImGui.Selectable("None", evt.Action == null))
@@ -512,10 +580,10 @@ public class UiWidgetEditor(
                     foreach (var actionMeta in availableActions)
                     {
                         // Filter actions compatible with this event's GuiContextType
-                        bool isCompatible = actionMeta.SupportedContexts.Any(c => c.IsAssignableFrom(evt.GuiContextType));
+                        var isCompatible = actionMeta.SupportedContexts.Any(c => c.IsAssignableFrom(evt.GuiContextType));
                         if (!isCompatible) continue;
 
-                        bool isSelected = evt.Action?.GetType() == actionMeta.ActionType;
+                        var isSelected = evt.Action?.GetType() == actionMeta.ActionType;
                         if (ImGui.Selectable($"{actionMeta.DisplayName}##{actionMeta.Urn}", isSelected))
                         {
                             Controller.CreateGuiAction(actionMeta.Urn).OnSuccess(instance =>
@@ -591,98 +659,24 @@ public class UiWidgetEditor(
         ImGui.EndChild();
     }
 
+    
+    private readonly Dictionary<string, IEditorUiBindableView?> _cachedDrawers = new();
+    
     private void DrawPropertyDescriptor(ControlPropertyDescriptor descriptor)
     {
-        ImGui.PushID($"{descriptor.Path}_{descriptor.Name}");
+        var uniqueName = $"{descriptor.Path}_{descriptor.Name}";
+        ImGui.PushID(uniqueName);
 
-        bool isReadOnly = descriptor is not EditableControlPropertyDescriptor;
+        var isReadOnly = descriptor is not EditableControlPropertyDescriptor;
         var editable = descriptor as EditableControlPropertyDescriptor;
         var val = descriptor.Get();
 
         ImGui.BeginDisabled(isReadOnly);
-
-        if (descriptor.Type == typeof(string))
-        {
-            string str = (val as string) ?? string.Empty;
-            bool isTextProp = descriptor.Name.Equals("Text", StringComparison.OrdinalIgnoreCase);
-
-            if (isTextProp)
-                ImGui.SetNextItemWidth(ImGui.CalcItemWidth() - 32f);
-
-            if (ImGui.InputText(descriptor.Name, ref str, 512) && editable != null)
-            {
-                editable.Set(str);
-                Controller.Model.IsDirty = true;
-            }
-
-            if (isTextProp && editable != null)
-            {
-                ImGui.SameLine();
-                if (ImGui.Button("...##OpenAdvancedTextEditor", new Vector2(26f, 0)))
-                {
-                    GlobalRouter.ActivateView(
-                        "rpgc://views/ui_widget_text_advanced_editor",
-                        new UiWidgetTextAdvancedEditorArg(str, newText =>
-                        {
-                            editable.Set(newText);
-                            Controller.Model.IsDirty = true;
-                        })).OnSuccess(view =>
-                    {
-                        ImModal.Show("Advanced Text Editor", ()=>view.Draw());
-                    });
-                }
-                if (ImGui.IsItemHovered())
-                {
-                    ImGui.SetTooltip("Open Advanced Dynamic Text Editor");
-                }
-            }
-        }
-        else if (descriptor.Type == typeof(bool) && val is bool bVal)
-        {
-            if (ImGui.Checkbox(descriptor.Name, ref bVal) && editable != null)
-            {
-                editable.Set(bVal);
-                Controller.Model.IsDirty = true;
-            }
-        }
-        else if (descriptor.Type == typeof(float) && val is float fVal)
-        {
-            if (ImGui.DragFloat(descriptor.Name, ref fVal, 0.5f) && editable != null)
-            {
-                editable.Set(fVal);
-                Controller.Model.IsDirty = true;
-            }
-        }
-        else if (descriptor.Type == typeof(int) && val is int iVal)
-        {
-            if (ImGui.DragInt(descriptor.Name, ref iVal, 1f) && editable != null)
-            {
-                editable.Set(iVal);
-                Controller.Model.IsDirty = true;
-            }
-        }
-        else if (descriptor.Type == typeof(Vector2) && val is Vector2 v2Val)
-        {
-            if (ImGui.DragFloat2(descriptor.Name, ref v2Val, 1f) && editable != null)
-            {
-                editable.Set(v2Val);
-                Controller.Model.IsDirty = true;
-            }
-        }
-        else if (descriptor.Type == typeof(Color) && val is Color cVal)
-        {
-            Vector4 col4 = new(cVal.R / 255f, cVal.G / 255f, cVal.B / 255f, cVal.A / 255f);
-            if (ImGui.ColorEdit4(descriptor.Name, ref col4) && editable != null)
-            {
-                editable.Set(new Color(
-                    (byte)(col4.X * 255f),
-                    (byte)(col4.Y * 255f),
-                    (byte)(col4.Z * 255f),
-                    (byte)(col4.W * 255f)));
-                Controller.Model.IsDirty = true;
-            }
-        }
-        else if (descriptor.Type.IsEnum && val != null)
+        
+        // Enum type is kinda hard to extract for now because
+        // we don't really know in advance before checking Type.IsEnum,
+        // and we don't have any way to know it.
+        if (descriptor.Type.IsEnum && val != null) 
         {
             if (ImGui.BeginCombo(descriptor.Name, val.ToString()))
             {
@@ -696,10 +690,32 @@ public class UiWidgetEditor(
                 }
                 ImGui.EndCombo();
             }
-        }else if (descriptor.Type == typeof(RPGCreator.SDK.Assets.Blueprints.BlueprintReference) &&
-                  val is RPGCreator.SDK.Assets.Blueprints.BlueprintReference bpRef)
+        }
+        else
         {
-            DrawBlueprintReferenceInspector(bpRef);
+            if (!_cachedDrawers.TryGetValue(uniqueName, out var drawer))
+            {
+                if (_propertyDrawers.TryGetValue(descriptor.Type, out var drawerUrn))
+                {
+                    var view = LocalRouter.ActivateView(drawerUrn, new UiWidgetEditorPropertyContext(Controller.Model.SharedIsDirty, descriptor), true);
+                    if (view.IsSuccess)
+                    {
+                        drawer = view.Value;
+                        _cachedDrawers[uniqueName] = drawer;
+                    }
+                    else
+                    {
+                        Logger.Error("Failed to activate view for property drawer {0} error: {1}", drawerUrn, view.Error);
+                        _cachedDrawers[uniqueName] = null;
+                    }
+                }
+                else
+                {
+                    Logger.Warning("No property drawer found for type {0}", descriptor.Type);
+                    _cachedDrawers[uniqueName] = null;
+                }
+            }
+            drawer?.Draw(EDrawAs.Content);
         }
 
         ImGui.EndDisabled();
@@ -711,64 +727,4 @@ public class UiWidgetEditor(
 
         ImGui.PopID();
     }
-    
-    private void DrawBlueprintReferenceInspector(RPGCreator.SDK.Assets.Blueprints.BlueprintReference bpRef)
-    {
-        int modeInt = (int)bpRef.Mode;
-        if (ImGui.RadioButton("Embedded (Unique)", ref modeInt, (int)RPGCreator.SDK.Assets.Blueprints.BlueprintStorageMode.Embedded))
-        {
-            bpRef.Mode = RPGCreator.SDK.Assets.Blueprints.BlueprintStorageMode.Embedded;
-            bpRef.EmbeddedGraph ??= RPGCreator.SDK.Assets.Blueprints.BlueprintGraphData.CreateWithStartNode();
-            Controller.Model.IsDirty = true;
-        }
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Shared Asset (.rbp)", ref modeInt, (int)RPGCreator.SDK.Assets.Blueprints.BlueprintStorageMode.SharedAsset))
-        {
-            bpRef.Mode = RPGCreator.SDK.Assets.Blueprints.BlueprintStorageMode.SharedAsset;
-            Controller.Model.IsDirty = true;
-        }
-
-        if (bpRef.Mode == RPGCreator.SDK.Assets.Blueprints.BlueprintStorageMode.Embedded)
-        {
-            if (ImGui.Button("Open Blueprint Editor", new Vector2(-1, 28)))
-            {
-                bpRef.EmbeddedGraph ??= RPGCreator.SDK.Assets.Blueprints.BlueprintGraphData.CreateWithStartNode();
-                GlobalRouter.ActivateView("rpgc://views/blueprint_editor", bpRef).OnSuccess(view =>
-                {
-                    if (view is IEditorUiWindow win)
-                        EditorWindowManager.Open(win, MainEditorUiWindow.WindowGroup);
-                });
-            }
-        }
-        else
-        {
-            // Shared Asset selector + Open button
-            var sharedBlueprints = Controller.GetAllSharedBlueprints();
-            var currentBp = sharedBlueprints.FirstOrDefault(b => b.AssetId == bpRef.SharedAssetId);
-            string preview = currentBp != null ? currentBp.Name : "Select Shared Blueprint...";
-
-            if (ImGui.BeginCombo("##SharedBpCombo", preview))
-            {
-                foreach (var bp in sharedBlueprints)
-                {
-                    if (ImGui.Selectable($"{bp.Name}##{bp.AssetId}", bp.AssetId == bpRef.SharedAssetId))
-                    {
-                        bpRef.SharedAssetId = bp.AssetId;
-                        Controller.Model.IsDirty = true;
-                    }
-                }
-                ImGui.EndCombo();
-            }
-
-            if (bpRef.SharedAssetId != Ulid.Empty && ImGui.Button("Edit Shared Blueprint", new Vector2(-1, 28)))
-            {
-                GlobalRouter.ActivateView("rpgc://views/blueprint_editor", bpRef).OnSuccess(view =>
-                {
-                    if (view is IEditorUiWindow win)
-                        EditorWindowManager.Open(win, MainEditorUiWindow.WindowGroup);
-                });
-            }
-        }
-    }
-
 }

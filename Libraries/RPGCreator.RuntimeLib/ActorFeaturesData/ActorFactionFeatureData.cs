@@ -25,7 +25,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc", "sdk", "actor_features", "faction")]
+[EngineType("rpgc", "sdk", "actor_features", "faction")]
 [ActorFeature("Faction", "Combat & RPG", "Assigns the actor to a faction to determine alliances and hostility.")]
 public class ActorFactionFeatureData : IActorFeatureData
 {

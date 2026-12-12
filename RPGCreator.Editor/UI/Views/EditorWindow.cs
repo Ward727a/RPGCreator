@@ -25,6 +25,7 @@ using System.Numerics;
 using Fluxor;
 using Hexa.NET.ImGui;
 using MediatR;
+using RPGCreator.Editor.ImGuiLib;
 using RPGCreator.SDK.Common.Logging;
 using RPGCreator.SDK.Mediator.Messages;
 using RPGCreator.SDK.Modules.Editor.Ui;
@@ -41,7 +42,6 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
     private readonly IMediator _mediator;
     private readonly IGamePlayerService _gamePlayerService;
     private readonly IState<SceneState> _sceneState;
-    private readonly IState<ProjectState> _projectState;
 
     private class MenuNode
     {
@@ -70,18 +70,29 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
     private HashSet<URN> _openedTools;
     
     private const string OPENED_TOOLS_KEY = "opened_tools";
+    private const string FIRST_TIME_KEY = "is_initialized";
     
     public MainEditorUiWindow(IEditorViewContext context, EditorViewDefinition definition, IMediator mediator, IGamePlayerService gamePlayerService, IState<SceneState> sceneState, IState<ProjectState> projectState) : base(context, definition)
     {
         _mediator = mediator;
         _gamePlayerService = gamePlayerService;
         _sceneState = sceneState;
-        _projectState = projectState;
-        Store.AddOrEdit("hello", "world!");
-        
+
         _openedTools = Store.GetOrDefault<HashSet<URN>>(OPENED_TOOLS_KEY, []);
         if(!Store.Has(OPENED_TOOLS_KEY))
             Store.AddOrEdit(OPENED_TOOLS_KEY, _openedTools);
+
+        if (!Store.Has(FIRST_TIME_KEY))
+        {
+            Store.AddOrEdit(FIRST_TIME_KEY, true);
+
+            _openedTools.Add("rpgc://views/editor_tools/map_draw_tool");
+            _openedTools.Add("rpgc://views/layer_explorer");
+            _openedTools.Add("rpgc://views/map_explorer");
+            _openedTools.Add("rpgc://views/payload_tool");
+            
+            Store.AddOrEdit(OPENED_TOOLS_KEY, _openedTools);
+        }
 
         GlobalRouter.ActivateView("rpgc://views/game_preview")
             .OnSuccess((view)=>_gamePreviewView = view)
@@ -198,6 +209,22 @@ public class MainEditorUiWindow : SimpleEditorUiWindow
                 _gamePlayerService.StartDebugGame(Ulid.Empty);
             }
 
+            if (ImGui.MenuItem("Read me!"))
+            {
+                ImModal.Show("Alpha-Build version notice", () =>
+                {
+                    ImGui.TextWrapped("Hello, and first, thanks for trying RPG Creator!");
+                    ImGui.NewLine();
+                    ImGui.TextWrapped("What you are currently using is an Alpha-Build version of RPG Creator.\n" +
+                                      "What 'Alpha-Build' version mean is that it is not a stable version, it is not a release version, and there is still a lot of thing in development.");
+                    ImGui.NewLine();
+                    ImGui.TextWrapped("This means that there are still a lot of bugs, a lots of missing features, uncompleted and/or unimplemented functionalities, and that the engine may not work as expected.");
+                    ImGui.NewLine();
+                    ImGui.TextWrapped("What it means for you is that you should not expect to create and export games with this engine version!");
+                    ImGui.NewLine();
+                    ImGui.TextWrapped("Ho and... Please, do back-up of your work in case something goes horribly wrong.");
+                }, size: new Vector2(600, 400), cond: ImGuiCond.Always);
+            }
             ImGui.EndMenuBar();
         }
 

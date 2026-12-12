@@ -23,7 +23,7 @@ using RPGCreator.Shared.Attributes;
 namespace RPGCreator.Shared.Types;
 
 
-[TypeDiscriminator("rpgc", "sdk", "types", "color")]
+[EngineType("rpgc", "sdk", "common", "color")]
 public struct Color : IEquatable<Color>
 {
     public byte R, G, B, A;

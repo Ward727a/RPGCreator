@@ -25,7 +25,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.RuntimeLib.ActorFeaturesData;
 
-[TypeDiscriminator("rpgc","sdk","actor_features","player_controller")]
+[EngineType("rpgc","sdk","actor_features","player_controller")]
 [ActorFeature("Player Controller", "Control", "Allows the player to control this actor with keyboard/gamepad inputs.")]
 public class ActorPlayerControllerFeatureFata : IActorFeatureData
 {

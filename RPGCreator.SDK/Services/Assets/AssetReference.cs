@@ -23,7 +23,7 @@ using RPGCreator.Shared.Attributes;
 
 namespace RPGCreator.SDK.Services.Assets;
 
-[TypeDiscriminator("rpgc", "sdk", "asset_reference")]
+[EngineType("rpgc", "sdk", "asset_reference")]
 public class AssetReference<TAsset>(Ulid assetId)
     where TAsset : class, IAssetDto
 {
